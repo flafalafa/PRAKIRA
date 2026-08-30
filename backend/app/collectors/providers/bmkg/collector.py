@@ -27,13 +27,9 @@ class BMKGCollector(BaseCollector):
         
     async def fetch(self, **kwargs) -> RawPayload:
         adm4_code = kwargs.get("adm4_code")
-        area_id = kwargs.get("area_id")
         
-        if not adm4_code and area_id:
-            adm4_code = self.config.area_mappings.get(area_id)
-            
         if not adm4_code:
-            raise ValueError("BMKGCollector requires 'adm4_code' kwarg or a mapped 'area_id'.")
+            raise ValueError("BMKGCollector requires 'adm4_code' kwarg.")
             
         raw_json = await self.client.fetch_data(adm4_code)
         return RawPayload(

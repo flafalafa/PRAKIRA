@@ -3,14 +3,6 @@ from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
-class PredictionExplanation(BaseModel):
-    primary_risk_factors: List[str] = Field(default_factory=list)
-    supporting_observations: List[str] = Field(default_factory=list)
-    triggered_rules: List[str] = Field(default_factory=list)
-    confidence_explanation: str = ""
-    missing_data: List[str] = Field(default_factory=list)
-    reason_summary: str = ""
-
 class PredictionResponse(BaseModel):
     prediction_id: str
     area_id: str
@@ -18,12 +10,12 @@ class PredictionResponse(BaseModel):
     risk_score: float
     risk_level: str
     confidence: Optional[float] = None
+    flood_probability: Optional[float] = None
     prediction_status: str
     estimated_arrival_time: Optional[datetime] = None
     estimated_flood_depth: Optional[float] = None
     estimated_duration: Optional[int] = None
     recommendation: Optional[str] = None
-    explanation: Optional[PredictionExplanation] = None
     supporting_factors: Dict[str, Any] = Field(default_factory=dict)
     prediction_version: str = "1.0"
     created_at: datetime

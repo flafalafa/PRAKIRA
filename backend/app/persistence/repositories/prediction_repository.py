@@ -40,9 +40,11 @@ class SQLPredictionRepository(GenericRepository, IPredictionRepository):
     async def find_latest(self, area_id: str) -> Optional[FloodPrediction]:
         # "newest valid prediction for the area"
         # ordering by prediction_time DESC.
+        from sqlalchemy import func
         stmt = select(FloodPredictionModel).where(
             FloodPredictionModel.area_id == area_id,
-            FloodPredictionModel.status.in_([PredictionStatus.VALIDATED, PredictionStatus.GENERATED, PredictionStatus.DRAFT])
+            FloodPredictionModel.status.in_([PredictionStatus.VALIDATED, PredictionStatus.GENERATED]),
+            FloodPredictionModel.forecast_end > func.now()
         ).order_by(FloodPredictionModel.prediction_time.desc()).limit(1)
         
         result = await self.session.execute(stmt)

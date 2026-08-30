@@ -7,9 +7,10 @@ from app.api.v1.schemas.response import ApiMeta
 from app.api.v1.schemas.flood_status import FloodStatusResponse
 from app.api.v1.schemas.prediction import PredictionResponse, PredictionSummaryResponse, PredictionHistoryFilterParams
 from app.api.v1.dependencies import get_request_metadata
-from app.api.v1.dependencies.prediction import get_prediction_service
+from app.api.v1.dependencies.prediction import get_prediction_service, get_prediction_generation_service
 from app.api.v1.dependencies.area import get_area_service
 from app.api.v1.services.prediction_service import PredictionApplicationService
+from app.api.v1.services.prediction_generation_service import PredictionGenerationService
 from app.api.v1.services.area_service import AreaApplicationService
 from app.api.v1.mappers.prediction_mapper import PredictionMapper
 from app.api.security.dependencies import get_current_user
@@ -82,3 +83,22 @@ async def list_prediction_history(
     response_data = [PredictionMapper.to_summary_response(p) for p in predictions]
     
     return PaginatedResponse(data=response_data, meta=ApiMeta(pagination=pagination), request_id=meta["request_id"])
+
+@router.post("/{area_id}/prediction/generate", response_model=SuccessResponse[PredictionResponse])
+async def generate_prediction(
+    area_id: str,
+    gen_service: PredictionGenerationService = Depends(get_prediction_generation_service),
+    area_service: AreaApplicationService = Depends(get_area_service),
+    meta: Dict[str, Any] = Depends(get_request_metadata),
+    user: SecurityContext = Depends(get_current_user)
+):
+    logger.info(f"Manual prediction generation for {area_id} requested by {user.principal_id}")
+    # Validate area exists. area_service will throw NotFoundException if missing.
+    await area_service.get_area(area_id)
+    
+    # Generate prediction using service
+    prediction = await gen_service.generate_prediction_for_area(area_id)
+    
+    response_data = PredictionMapper.to_response(prediction)
+    
+    return SuccessResponse(data=response_data, request_id=meta["request_id"])

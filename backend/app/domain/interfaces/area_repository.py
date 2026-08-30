@@ -22,6 +22,11 @@ class IAreaRepository(ABC):
         pass
         
     @abstractmethod
+    async def find_active_areas(self) -> List[Area]:
+        """Retrieve all areas where status is ACTIVE."""
+        pass
+        
+    @abstractmethod
     async def exists(self, id: str) -> bool:
         pass
         

@@ -41,9 +41,9 @@ def setup_exception_handlers(app: FastAPI):
     async def app_exception_handler(request: Request, exc: AppException):
         request_id = request.state.request_id if hasattr(request.state, "request_id") else "unknown"
         
-        # Map specific domain errors to ErrorCode
-        error_code = ErrorCode.INTERNAL_ERROR.value
-        status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        # Default to whatever is set in AppException, fallback to 500
+        error_code = getattr(exc, "error_code", ErrorCode.INTERNAL_ERROR.value)
+        status_code = getattr(exc, "status_code", status.HTTP_500_INTERNAL_SERVER_ERROR)
         
         if isinstance(exc, NotFoundError):
             status_code = status.HTTP_404_NOT_FOUND
@@ -59,6 +59,10 @@ def setup_exception_handlers(app: FastAPI):
         elif isinstance(exc, UnauthorizedError):
             status_code = status.HTTP_401_UNAUTHORIZED
             error_code = ErrorCode.AUTHENTICATION_REQUIRED.value
+
+        # For our CONFLICT error from api exceptions, optionally map to RESOURCE_CONFLICT enum
+        if error_code == "CONFLICT":
+            error_code = ErrorCode.RESOURCE_CONFLICT.value
 
         api_error = ApiError(
             error_code=error_code,

@@ -16,24 +16,68 @@ from app.domain.value_objects.hydrology import WaterLevel
 from app.domain.value_objects.analysis import PredictionConfidence, RiskScore
 from app.persistence.repositories.prediction_repository import SQLPredictionRepository
 from app.core.logger import get_logger
-from app.prediction.exceptions import PredictionGenerationFailure
+from app.prediction.exceptions import PredictionGenerationFailure, PredictionGenerationConflict
 
 logger = get_logger(__name__)
 
+import hashlib
+from sqlalchemy import text
+
+def _generate_lock_key(area_id: str) -> int:
+    # Generate a stable 64-bit signed integer using MD5 for pg_try_advisory_xact_lock
+    hash_bytes = hashlib.md5(area_id.encode('utf-8')).digest()
+    return int.from_bytes(hash_bytes[:8], byteorder='big', signed=True)
+
+from app.domain.interfaces.area_repository import IAreaRepository
+from app.domain.interfaces.area_mapping_repository import IAreaMappingRepository
+from app.domain.exceptions.area_exceptions import AreaProviderMappingNotFound, AreaNotFound, AreaArchived
+
 class PredictionGenerationService:
-    def __init__(self, session: AsyncSession):
+    def __init__(
+        self, 
+        session: AsyncSession, 
+        area_repository: IAreaRepository,
+        mapping_repository: IAreaMappingRepository
+    ):
         self.session = session
         self.repository = SQLPredictionRepository(session)
+        self.area_repository = area_repository
+        self.mapping_repository = mapping_repository
         self.policy = RiskClassificationPolicy()
         
     async def generate_prediction_for_area(self, area_id: str) -> FloodPrediction:
         logger.info(f"Generating manual prediction for area: {area_id}")
         
+        # Step 1: Area Existence Validation
+        area = await self.area_repository.find_by_id(area_id)
+        if not area:
+            raise AreaNotFound(f"Area {area_id} not found")
+            
+        # Step 2: Archived Area Protection
+        if area.is_archived():
+            raise AreaArchived("Cannot generate prediction for archived area.")
+        
+        # Step 3: Advisory Lock
+        lock_key = _generate_lock_key(area_id)
+        lock_acquired = await self.session.execute(
+            text("SELECT pg_try_advisory_xact_lock(:key)"),
+            {"key": lock_key}
+        )
+        if not lock_acquired.scalar():
+            raise PredictionGenerationConflict("Prediction generation is already in progress for this area.")
+            
+        # Resolve Mapping
+        mapping = await self.mapping_repository.find_by_area_and_provider(area_id, "BMKG")
+        if not mapping:
+            raise AreaProviderMappingNotFound(f"No BMKG mapping found for area {area_id}")
+            
+        adm4_code = mapping.external_code
+        
         # Step 2: Fetch Real BMKG Data
         collector = BMKGCollector()
         try:
             await collector.connect()
-            raw_payload = await collector.fetch(area_id=area_id)
+            raw_payload = await collector.fetch(adm4_code=adm4_code)
         except Exception as e:
             logger.error(f"Failed to fetch BMKG data: {e}")
             raise PredictionGenerationFailure(f"BMKG fetch failed: {e}") from e

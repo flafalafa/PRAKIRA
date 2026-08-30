@@ -9,7 +9,6 @@ class BMKGConfig(BaseModel):
     timeout: int = 15
     retry_count: int = 3
     retry_delay: int = 2
-    area_mappings: dict = {"area-1": "31.71.06.1001"}
     
 def get_bmkg_config() -> BMKGConfig:
     # Safely load from settings if exists, else return default
