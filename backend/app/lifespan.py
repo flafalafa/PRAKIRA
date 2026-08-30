@@ -1,7 +1,11 @@
 """Application lifespan configuration."""
 import logging
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from sqlalchemy import text
+from app.persistence.engine import engine_manager
+from app.scheduler.tasks import run_prediction_scheduler
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +21,23 @@ async def lifespan(app: FastAPI):
 
     logger.info("Application Started")
     
+    # --- Continuous Heartbeat Election Scheduler ---
+    logger.info("Starting prediction scheduler background task (Continuous Heartbeat Election).")
+    scheduler_task = asyncio.create_task(run_prediction_scheduler())
+    # -----------------------------------------------
+    
     yield
     
     logger.info("Application Stopped")
+    
+    # --- Clean up scheduler ---
+    logger.info("Shutting down scheduler task.")
+    if scheduler_task and not scheduler_task.done():
+        scheduler_task.cancel()
+        try:
+            await scheduler_task
+        except asyncio.CancelledError:
+            pass
+        except Exception as e:
+            logger.error(f"Error during scheduler task shutdown: {str(e)}")
+    # -------------------------

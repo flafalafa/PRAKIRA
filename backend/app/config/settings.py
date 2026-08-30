@@ -110,6 +110,11 @@ class FeatureFlags(BaseModel):
     enable_analytics: bool = Field(default=False)
     enable_maintenance_mode: bool = Field(default=False)
 
+class SchedulerSettings(BaseModel):
+    """Configuration for automated background tasks."""
+    interval_seconds: int = Field(default=3600)
+
+
 class Settings(BaseSettings):
     """Main settings class mapping to environment variables and nested models."""
     
@@ -133,6 +138,7 @@ class Settings(BaseSettings):
     security: SecuritySettings = Field(default_factory=SecuritySettings)
     performance: PerformanceSettings = Field(default_factory=PerformanceSettings)
     features: FeatureFlags = Field(default_factory=FeatureFlags)
+    scheduler: SchedulerSettings = Field(default_factory=SchedulerSettings)
 
     def get_safe_config(self) -> dict[str, Any]:
         """Dump configuration safely without exposing secrets."""
