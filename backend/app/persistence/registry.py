@@ -19,3 +19,6 @@ def register_models() -> None:
     """
     logger.info("ORM registry initialized. Models loaded into metadata.")
     from app.persistence.models.prediction import FloodPredictionModel
+    from app.persistence.models.area import AreaModel
+    from app.persistence.models.area_mapping import AreaProviderMappingModel
+    from app.persistence.models.scheduler_state import SchedulerStateModel
