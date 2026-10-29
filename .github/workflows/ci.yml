@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: PRAKIRA Backend CI/CD Pipeline
+
+'on':
+  push:
+    branches:
+      - main
+      - master
+      - develop
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+
+jobs:
+  test:
+    name: Run Automated QA & Backend Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip uv
+          uv pip install --system -r requirements.txt pytest pytest-asyncio httpx
+
+      - name: Ensure AI Model Artifact is Generated
+        working-directory: backend
+        run: |
+          PYTHONPATH=. python -c "from app.prediction.multi_disaster_model import save_trained_model; save_trained_model('models/multi_disaster_model.pkl')"
+
+      - name: Run Pytest Test Suite
+        working-directory: backend
+        run: |
+          PYTHONPATH=. pytest -v tests/

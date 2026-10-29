@@ -26,3 +26,15 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# ==========================================
+# Firebase Credentials
+# ==========================================
+
+*firebase-adminsdk*.json
+firebase-service-account.json
+prakira-firebase-adminsdk.json
+
+# Environment-specific Firebase configuration
+google-services.json
+GoogleService-Info.plist
