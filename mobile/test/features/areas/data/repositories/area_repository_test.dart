@@ -11,12 +11,18 @@ class MockAreaRemoteDataSource implements AreaRemoteDataSource {
   PaginatedResponse<AreaModel>? paginatedResponse;
 
   @override
-  Future<PaginatedResponse<AreaModel>> getAreas({int page = 1, int pageSize = 10}) async {
+  Future<PaginatedResponse<AreaModel>> getAreas({
+    int page = 1,
+    int pageSize = 10,
+    String? status,
+    String? search,
+  }) async {
     return paginatedResponse!;
   }
 
   @override
-  Future<SuccessResponse<AreaModel>> getAreaById(String id) async => throw UnimplementedError();
+  Future<SuccessResponse<AreaModel>> getAreaById(String id) async =>
+      throw UnimplementedError();
 }
 
 class MockAreaSelectionStorage implements AreaSelectionStorage {
@@ -57,10 +63,20 @@ void main() {
   );
 
   group('getAreas', () {
-    test('should return remote data when the call to remote data source is successful', () async {
+    test(
+        'should return remote data when the call to remote data source is successful',
+        () async {
       mockRemoteDataSource.paginatedResponse = PaginatedResponse(
+        success: true,
         data: [tAreaModel],
-        meta: const ApiMeta(pagination: PaginationMeta(page: 1, pageSize: 10, total: 1, totalPages: 1, hasNext: false, hasPrevious: false)),
+        meta: const ApiMeta(
+            pagination: PaginationMeta(
+                page: 1,
+                pageSize: 10,
+                total: 1,
+                totalPages: 1,
+                hasNext: false,
+                hasPrevious: false)),
         requestId: '123',
         timestamp: DateTime.now(),
         version: 'v1',

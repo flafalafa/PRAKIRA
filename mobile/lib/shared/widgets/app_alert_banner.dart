@@ -85,7 +85,8 @@ class AppAlertBanner extends StatelessWidget {
             const SizedBox(height: AppSpacing.s8),
             Text(
               description!,
-              style: AppTypography.body.copyWith(color: fgColor.withValues(alpha: 0.9)),
+              style: AppTypography.body
+                  .copyWith(color: fgColor.withValues(alpha: 0.9)),
             ),
           ],
           if (onAction != null && actionLabel != null) ...[

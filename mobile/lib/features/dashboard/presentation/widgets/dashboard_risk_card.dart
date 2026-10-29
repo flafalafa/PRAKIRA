@@ -26,7 +26,7 @@ class DashboardRiskCard extends StatelessWidget {
         return RiskState.safe;
     }
   }
-  
+
   String _formatTime(DateTime dt) {
     return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
   }
@@ -59,23 +59,29 @@ class DashboardRiskCard extends StatelessWidget {
           const SizedBox(height: 16),
           AppStatusIndicator(
             state: riskState,
-            label: '${prediction.riskLevel.name.toUpperCase()} (Score: ${prediction.riskScore.toStringAsFixed(1)})',
+            label:
+                '${prediction.riskLevel.name.toUpperCase()} (Score: ${prediction.riskScore.toStringAsFixed(1)})',
           ),
-          if (prediction.recommendation != null && prediction.recommendation!.isNotEmpty) ...[
+          if (prediction.recommendation != null &&
+              prediction.recommendation!.isNotEmpty) ...[
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isEmergency ? AppColors.red700.withValues(alpha: 0.1) : AppColors.gray100,
+                color: isEmergency
+                    ? AppColors.red700.withValues(alpha: 0.1)
+                    : AppColors.gray100,
                 borderRadius: BorderRadius.circular(8),
-                border: isEmergency ? Border.all(color: AppColors.red700) : null,
+                border:
+                    isEmergency ? Border.all(color: AppColors.red700) : null,
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
                     Icons.info_outline,
-                    color: isEmergency ? AppColors.red700 : AppColors.primaryLight,
+                    color:
+                        isEmergency ? AppColors.red700 : AppColors.primaryLight,
                     size: 20,
                   ),
                   const SizedBox(width: 8),

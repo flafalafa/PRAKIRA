@@ -7,7 +7,9 @@ import '../models/area_model.dart';
 abstract class AreaRemoteDataSource {
   Future<PaginatedResponse<AreaModel>> getAreas({
     int page = 1,
-    int pageSize = 10,
+    int pageSize = 50,
+    String? status,
+    String? search,
   });
 
   Future<SuccessResponse<AreaModel>> getAreaById(String id);
@@ -21,17 +23,27 @@ class AreaRemoteDataSourceImpl implements AreaRemoteDataSource {
   @override
   Future<PaginatedResponse<AreaModel>> getAreas({
     int page = 1,
-    int pageSize = 10,
+    int pageSize = 50,
+    String? status = 'ACTIVE',
+    String? search,
   }) async {
     try {
+      final queryParams = <String, dynamic>{
+        'page': page,
+        'page_size': pageSize,
+      };
+      if (status != null && status.isNotEmpty) {
+        queryParams['status'] = status;
+      }
+      if (search != null && search.isNotEmpty) {
+        queryParams['search'] = search;
+      }
+
       final response = await apiClient.get(
         '/areas',
-        queryParameters: {
-          'page': page,
-          'page_size': pageSize,
-        },
+        queryParameters: queryParams,
       );
-      
+
       return PaginatedResponse.fromJson(
         response.data,
         (json) => AreaModel.fromJson(json as Map<String, dynamic>),
@@ -45,7 +57,7 @@ class AreaRemoteDataSourceImpl implements AreaRemoteDataSource {
   Future<SuccessResponse<AreaModel>> getAreaById(String id) async {
     try {
       final response = await apiClient.get('/areas/$id');
-      
+
       return SuccessResponse.fromJson(
         response.data,
         (json) => AreaModel.fromJson(json as Map<String, dynamic>),

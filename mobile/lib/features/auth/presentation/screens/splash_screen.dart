@@ -21,7 +21,7 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _checkSession() async {
     // Add a slight delay for better UX on fast devices
     await Future.delayed(const Duration(seconds: 1));
-    
+
     final authController = ServiceLocator.instance.authController;
     await authController.restoreSession();
 

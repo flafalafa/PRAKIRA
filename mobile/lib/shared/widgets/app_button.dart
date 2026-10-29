@@ -26,7 +26,9 @@ class AppButton extends StatelessWidget {
         onPressed: isLoading ? null : onPressed,
         style: OutlinedButton.styleFrom(
           side: BorderSide(
-            color: onPressed == null ? AppColors.disabledLight : AppColors.primaryLight,
+            color: onPressed == null
+                ? AppColors.disabledLight
+                : AppColors.primaryLight,
           ),
         ),
         child: _buildChild(),
@@ -66,7 +68,8 @@ class AppButton extends StatelessWidget {
         width: 24,
         child: CircularProgressIndicator(
           strokeWidth: 2.5,
-          valueColor: AlwaysStoppedAnimation<Color>(color ?? AppColors.primaryLight),
+          valueColor:
+              AlwaysStoppedAnimation<Color>(color ?? AppColors.primaryLight),
         ),
       );
     }

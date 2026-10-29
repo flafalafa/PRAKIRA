@@ -32,12 +32,17 @@ class AppTheme {
       titleTextStyle: AppTypography.title.copyWith(color: AppColors.gray900),
       iconTheme: const IconThemeData(color: AppColors.gray900),
     ),
-    elevatedButtonTheme: AppComponentTheme.getElevatedButtonTheme(AppColors.primaryLight, AppColors.onPrimaryLight),
-    outlinedButtonTheme: AppComponentTheme.getOutlinedButtonTheme(AppColors.primaryLight),
-    textButtonTheme: AppComponentTheme.getTextButtonTheme(AppColors.primaryLight),
-    inputDecorationTheme: AppComponentTheme.getInputDecorationTheme(AppColors.primaryLight, AppColors.errorLight, AppColors.borderLight),
+    elevatedButtonTheme: AppComponentTheme.getElevatedButtonTheme(
+        AppColors.primaryLight, AppColors.onPrimaryLight),
+    outlinedButtonTheme:
+        AppComponentTheme.getOutlinedButtonTheme(AppColors.primaryLight),
+    textButtonTheme:
+        AppComponentTheme.getTextButtonTheme(AppColors.primaryLight),
+    inputDecorationTheme: AppComponentTheme.getInputDecorationTheme(
+        AppColors.primaryLight, AppColors.errorLight, AppColors.borderLight),
     cardTheme: AppComponentTheme.getCardTheme(AppColors.surfaceLight),
-    dividerTheme: const DividerThemeData(color: AppColors.borderLight, thickness: 1, space: 1),
+    dividerTheme: const DividerThemeData(
+        color: AppColors.borderLight, thickness: 1, space: 1),
   );
 
   static final ThemeData darkTheme = ThemeData(
@@ -66,11 +71,16 @@ class AppTheme {
       titleTextStyle: AppTypography.title.copyWith(color: AppColors.gray100),
       iconTheme: const IconThemeData(color: AppColors.gray100),
     ),
-    elevatedButtonTheme: AppComponentTheme.getElevatedButtonTheme(AppColors.primaryDark, AppColors.onPrimaryDark),
-    outlinedButtonTheme: AppComponentTheme.getOutlinedButtonTheme(AppColors.primaryDark),
-    textButtonTheme: AppComponentTheme.getTextButtonTheme(AppColors.primaryDark),
-    inputDecorationTheme: AppComponentTheme.getInputDecorationTheme(AppColors.primaryDark, AppColors.errorDark, AppColors.borderDark),
+    elevatedButtonTheme: AppComponentTheme.getElevatedButtonTheme(
+        AppColors.primaryDark, AppColors.onPrimaryDark),
+    outlinedButtonTheme:
+        AppComponentTheme.getOutlinedButtonTheme(AppColors.primaryDark),
+    textButtonTheme:
+        AppComponentTheme.getTextButtonTheme(AppColors.primaryDark),
+    inputDecorationTheme: AppComponentTheme.getInputDecorationTheme(
+        AppColors.primaryDark, AppColors.errorDark, AppColors.borderDark),
     cardTheme: AppComponentTheme.getCardTheme(AppColors.surfaceDark),
-    dividerTheme: const DividerThemeData(color: AppColors.borderDark, thickness: 1, space: 1),
+    dividerTheme: const DividerThemeData(
+        color: AppColors.borderDark, thickness: 1, space: 1),
   );
 }

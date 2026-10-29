@@ -8,15 +8,29 @@ class DashboardConditionsCard extends StatelessWidget {
   final PredictionModel prediction;
 
   const DashboardConditionsCard({super.key, required this.prediction});
-  
+
   String _formatDateTime(DateTime dt) {
     final month = _monthName(dt.month);
-    final time = '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    final time =
+        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
     return '$month ${dt.day}, $time';
   }
-  
+
   String _monthName(int month) {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
     if (month >= 1 && month <= 12) return months[month - 1];
     return '';
   }
@@ -26,9 +40,11 @@ class DashboardConditionsCard extends StatelessWidget {
     final factors = prediction.supportingFactors;
     final waterLevel = factors['water_level'];
     final rainfall = factors['rainfall'];
-    
+
     // Determine if we have any valid conditions to show
-    if (waterLevel == null && rainfall == null && prediction.estimatedArrivalTime == null) {
+    if (waterLevel == null &&
+        rainfall == null &&
+        prediction.estimatedArrivalTime == null) {
       return const SizedBox.shrink();
     }
 
@@ -36,16 +52,17 @@ class DashboardConditionsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Key Conditions',
             style: AppTypography.title,
           ),
           const SizedBox(height: 16),
-          if (waterLevel != null) _buildConditionRow(
-            icon: Icons.water,
-            title: 'Water Level',
-            value: waterLevel.toString(),
-          ),
+          if (waterLevel != null)
+            _buildConditionRow(
+              icon: Icons.water,
+              title: 'Water Level',
+              value: waterLevel.toString(),
+            ),
           if (rainfall != null) ...[
             const SizedBox(height: 12),
             _buildConditionRow(
@@ -90,7 +107,8 @@ class DashboardConditionsCard extends StatelessWidget {
               Text(title, style: AppTypography.caption),
               Text(
                 value,
-                style: AppTypography.label.copyWith(fontWeight: FontWeight.bold),
+                style:
+                    AppTypography.label.copyWith(fontWeight: FontWeight.bold),
               ),
             ],
           ),

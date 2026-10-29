@@ -1,4 +1,4 @@
-package com.floodguardian.flood_guardian
+package com.prakira.app
 
 import io.flutter.embedding.android.FlutterActivity
 

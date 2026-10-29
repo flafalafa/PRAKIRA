@@ -42,7 +42,7 @@ class _AreaSelectionScreenState extends State<AreaSelectionScreen> {
   void _handleAreaSelected(String areaId) async {
     await _areaController.selectArea(areaId);
     if (!mounted) return;
-    
+
     // Return to previous screen (Dashboard)
     Navigator.pop(context);
   }
@@ -70,7 +70,8 @@ class _AreaSelectionScreenState extends State<AreaSelectionScreen> {
       );
     }
 
-    if (_areaController.status == AreaStateStatus.empty || _areaController.areas.isEmpty) {
+    if (_areaController.status == AreaStateStatus.empty ||
+        _areaController.areas.isEmpty) {
       return AppEmptyState(
         title: 'No Areas Found',
         message: 'There are currently no areas available.',
@@ -111,22 +112,25 @@ class _AreaSelectionScreenState extends State<AreaSelectionScreen> {
               separatorBuilder: (context, index) => const Divider(height: 1),
               itemBuilder: (context, index) {
                 final area = filteredAreas[index];
-                final isSelected = _areaController.activeArea?.areaId == area.areaId;
+                final isSelected =
+                    _areaController.activeArea?.areaId == area.areaId;
 
                 return ListTile(
                   title: Text(
                     area.areaName,
                     style: AppTypography.title.copyWith(
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      fontWeight:
+                          isSelected ? FontWeight.bold : FontWeight.normal,
                       color: isSelected ? AppColors.blue700 : AppColors.gray900,
                     ),
                   ),
                   subtitle: Text(
                     '${area.areaType.toUpperCase()} • ${area.areaCode}',
-                    style: AppTypography.bodyMedium.copyWith(color: AppColors.gray600),
+                    style: AppTypography.bodyMedium
+                        .copyWith(color: AppColors.gray600),
                   ),
-                  trailing: isSelected 
-                      ? const Icon(Icons.check_circle, color: AppColors.blue500) 
+                  trailing: isSelected
+                      ? const Icon(Icons.check_circle, color: AppColors.blue500)
                       : null,
                   onTap: () => _handleAreaSelected(area.areaId),
                 );

@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'api_meta.dart';
 
 class SuccessResponse<T> extends Equatable {
+  final bool success;
   final T data;
   final ApiMeta meta;
   final String requestId;
@@ -9,6 +10,7 @@ class SuccessResponse<T> extends Equatable {
   final String version;
 
   const SuccessResponse({
+    required this.success,
     required this.data,
     required this.meta,
     required this.requestId,
@@ -21,6 +23,7 @@ class SuccessResponse<T> extends Equatable {
     T Function(Object? json) fromJsonT,
   ) {
     return SuccessResponse<T>(
+      success: json['success'] as bool? ?? true,
       data: fromJsonT(json['data']),
       meta: json['meta'] != null
           ? ApiMeta.fromJson(json['meta'])
@@ -34,10 +37,12 @@ class SuccessResponse<T> extends Equatable {
   }
 
   @override
-  List<Object?> get props => [data, meta, requestId, timestamp, version];
+  List<Object?> get props =>
+      [success, data, meta, requestId, timestamp, version];
 }
 
 class PaginatedResponse<T> extends Equatable {
+  final bool success;
   final List<T> data;
   final ApiMeta meta;
   final String requestId;
@@ -45,6 +50,7 @@ class PaginatedResponse<T> extends Equatable {
   final String version;
 
   const PaginatedResponse({
+    required this.success,
     required this.data,
     required this.meta,
     required this.requestId,
@@ -57,6 +63,7 @@ class PaginatedResponse<T> extends Equatable {
     T Function(Object? json) fromJsonT,
   ) {
     return PaginatedResponse<T>(
+      success: json['success'] as bool? ?? true,
       data: (json['data'] as List<dynamic>?)
               ?.map((item) => fromJsonT(item))
               .toList() ??
@@ -73,5 +80,6 @@ class PaginatedResponse<T> extends Equatable {
   }
 
   @override
-  List<Object?> get props => [data, meta, requestId, timestamp, version];
+  List<Object?> get props =>
+      [success, data, meta, requestId, timestamp, version];
 }

@@ -12,14 +12,19 @@ enum RiskLevel {
     if (value == null) return RiskLevel.unknown;
     switch (value.toLowerCase()) {
       case 'safe':
+      case 'very_low':
+      case 'low':
         return RiskLevel.safe;
       case 'watch':
+      case 'medium':
         return RiskLevel.watch;
       case 'warning':
         return RiskLevel.warning;
       case 'danger':
+      case 'high':
         return RiskLevel.danger;
       case 'emergency':
+      case 'critical':
         return RiskLevel.emergency;
       default:
         return RiskLevel.unknown;
@@ -47,7 +52,8 @@ class PredictionExplanationModel extends Equatable {
   factory PredictionExplanationModel.fromJson(Map<String, dynamic> json) {
     return PredictionExplanationModel(
       primaryRiskFactors: List<String>.from(json['primary_risk_factors'] ?? []),
-      supportingObservations: List<String>.from(json['supporting_observations'] ?? []),
+      supportingObservations:
+          List<String>.from(json['supporting_observations'] ?? []),
       triggeredRules: List<String>.from(json['triggered_rules'] ?? []),
       confidenceExplanation: json['confidence_explanation'] as String? ?? '',
       missingData: List<String>.from(json['missing_data'] ?? []),
@@ -108,7 +114,9 @@ class PredictionModel extends Equatable {
       predictionTime: DateTime.parse(json['prediction_time'] as String),
       riskScore: (json['risk_score'] as num).toDouble(),
       riskLevel: RiskLevel.fromString(json['risk_level'] as String?),
-      confidence: json['confidence'] != null ? (json['confidence'] as num).toDouble() : null,
+      confidence: json['confidence'] != null
+          ? (json['confidence'] as num).toDouble()
+          : null,
       predictionStatus: json['prediction_status'] as String? ?? 'unknown',
       estimatedArrivalTime: json['estimated_arrival_time'] != null
           ? DateTime.tryParse(json['estimated_arrival_time'] as String)
@@ -119,9 +127,11 @@ class PredictionModel extends Equatable {
       estimatedDuration: json['estimated_duration'] as int?,
       recommendation: json['recommendation'] as String?,
       explanation: json['explanation'] != null
-          ? PredictionExplanationModel.fromJson(json['explanation'] as Map<String, dynamic>)
+          ? PredictionExplanationModel.fromJson(
+              json['explanation'] as Map<String, dynamic>)
           : null,
-      supportingFactors: json['supporting_factors'] as Map<String, dynamic>? ?? {},
+      supportingFactors:
+          json['supporting_factors'] as Map<String, dynamic>? ?? {},
       predictionVersion: json['prediction_version'] as String? ?? '1.0',
       createdAt: DateTime.parse(json['created_at'] as String),
     );

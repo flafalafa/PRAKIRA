@@ -6,10 +6,7 @@ void main() {
     test('fromJson parses correctly', () {
       final json = {
         "data": {"id": 1, "name": "Test"},
-        "meta": {
-          "source": "cache",
-          "last_updated": "2026-08-19T00:00:00Z"
-        },
+        "meta": {"source": "cache", "last_updated": "2026-08-19T00:00:00Z"},
         "request_id": "req-123",
         "timestamp": "2026-08-19T00:00:00Z",
         "version": "v1"

@@ -20,7 +20,7 @@ class AppIcons {
   static const IconData river = Icons.waves_rounded;
   static const IconData radar = Icons.radar_rounded;
   static const IconData prediction = Icons.timeline_rounded;
-  
+
   // Status / Alerts
   static const IconData alert = Icons.notifications_active_rounded;
   static const IconData notification = Icons.notifications_rounded;

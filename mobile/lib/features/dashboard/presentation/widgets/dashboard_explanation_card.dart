@@ -15,7 +15,7 @@ class DashboardExplanationCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Decision Explanation',
             style: AppTypography.title,
           ),
@@ -33,7 +33,8 @@ class DashboardExplanationCard extends StatelessWidget {
               style: AppTypography.label.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            ...explanation.primaryRiskFactors.map((factor) => _buildBulletPoint(factor)),
+            ...explanation.primaryRiskFactors
+                .map((factor) => _buildBulletPoint(factor)),
             const SizedBox(height: 16),
           ],
           if (explanation.supportingObservations.isNotEmpty) ...[
@@ -42,7 +43,8 @@ class DashboardExplanationCard extends StatelessWidget {
               style: AppTypography.label.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            ...explanation.supportingObservations.map((obs) => _buildBulletPoint(obs)),
+            ...explanation.supportingObservations
+                .map((obs) => _buildBulletPoint(obs)),
           ],
         ],
       ),

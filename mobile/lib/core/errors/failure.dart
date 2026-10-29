@@ -22,7 +22,7 @@ class ServerFailure extends AppFailure {
 class ValidationFailure extends AppFailure {
   final Map<String, dynamic>? details;
   const ValidationFailure(super.message, super.errorCode, {this.details});
-  
+
   @override
   List<Object> get props => [message, errorCode, details ?? {}];
 }
@@ -48,7 +48,8 @@ class CacheException implements Exception {}
 
 AppFailure mapExceptionToFailure(Exception exception) {
   if (exception is net.NoInternetException) {
-    return NetworkFailure(exception.message, exception.errorCode ?? 'NO_INTERNET');
+    return NetworkFailure(
+        exception.message, exception.errorCode ?? 'NO_INTERNET');
   } else if (exception is net.TimeoutException) {
     return NetworkFailure(exception.message, exception.errorCode ?? 'TIMEOUT');
   } else if (exception is net.ValidationException) {
@@ -58,17 +59,21 @@ AppFailure mapExceptionToFailure(Exception exception) {
       details: exception.apiError?.details,
     );
   } else if (exception is net.UnauthorizedException) {
-    return UnauthorizedFailure(exception.message, exception.errorCode ?? 'UNAUTHORIZED');
+    return UnauthorizedFailure(
+        exception.message, exception.errorCode ?? 'UNAUTHORIZED');
   } else if (exception is net.RateLimitException) {
-    return RateLimitFailure(exception.message, exception.errorCode ?? 'RATE_LIMIT_EXCEEDED');
+    return RateLimitFailure(
+        exception.message, exception.errorCode ?? 'RATE_LIMIT_EXCEEDED');
   } else if (exception is net.NotFoundException) {
     return ServerFailure(exception.message, exception.errorCode ?? 'NOT_FOUND');
   } else if (exception is net.ConflictException) {
     return ServerFailure(exception.message, exception.errorCode ?? 'CONFLICT');
   } else if (exception is net.ServerException) {
-    return ServerFailure(exception.message, exception.errorCode ?? 'INTERNAL_SERVER_ERROR');
+    return ServerFailure(
+        exception.message, exception.errorCode ?? 'INTERNAL_SERVER_ERROR');
   } else if (exception is net.NetworkException) {
-    return NetworkFailure(exception.message, exception.errorCode ?? 'NETWORK_ERROR');
+    return NetworkFailure(
+        exception.message, exception.errorCode ?? 'NETWORK_ERROR');
   } else if (exception is CacheException) {
     return const ServerFailure('Cache error', 'CACHE_ERROR');
   }

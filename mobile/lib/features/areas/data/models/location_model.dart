@@ -15,8 +15,8 @@ class LocationModel extends Equatable {
     required this.latitude,
     required this.longitude,
     this.precision,
-    this.timezone = 'Asia/Jakarta',
-    this.country = 'Indonesia',
+    required this.timezone,
+    required this.country,
     this.province,
     this.city,
     this.district,
@@ -41,13 +41,13 @@ class LocationModel extends Equatable {
     return {
       'latitude': latitude,
       'longitude': longitude,
-      if (precision != null) 'precision': precision,
+      'precision': precision,
       'timezone': timezone,
       'country': country,
-      if (province != null) 'province': province,
-      if (city != null) 'city': city,
-      if (district != null) 'district': district,
-      if (subdistrict != null) 'subdistrict': subdistrict,
+      'province': province,
+      'city': city,
+      'district': district,
+      'subdistrict': subdistrict,
     };
   }
 

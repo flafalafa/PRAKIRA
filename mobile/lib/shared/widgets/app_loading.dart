@@ -21,7 +21,7 @@ class AppLoading extends StatelessWidget {
     if (isCentered) {
       return Center(child: loader);
     }
-    
+
     return loader;
   }
 }

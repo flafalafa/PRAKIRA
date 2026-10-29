@@ -24,52 +24,56 @@ class DesignSystemShowcase extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.s16),
         children: [
           _buildSectionTitle('Typography'),
-          const Text('Display Text', style: AppTypography.display),
-          const Text('Headline Text', style: AppTypography.headline),
-          const Text('Title Text', style: AppTypography.title),
-          const Text('Body Text', style: AppTypography.body),
-          const Text('Caption Text', style: AppTypography.caption),
-          const Text('EMERGENCY TEXT', style: AppTypography.emergency),
-          
+          Text('Display Text', style: AppTypography.display),
+          Text('Headline Text', style: AppTypography.headline),
+          Text('Title Text', style: AppTypography.title),
+          Text('Body Text', style: AppTypography.body),
+          Text('Caption Text', style: AppTypography.caption),
+          Text('EMERGENCY TEXT', style: AppTypography.emergency),
           const Divider(height: AppSpacing.s32),
-          
           _buildSectionTitle('Buttons'),
           AppButton(label: 'Primary Button', onPressed: () {}),
           const SizedBox(height: AppSpacing.s8),
-          AppButton(label: 'Secondary Button', onPressed: () {}, type: AppButtonType.secondary),
+          AppButton(
+              label: 'Secondary Button',
+              onPressed: () {},
+              type: AppButtonType.secondary),
           const SizedBox(height: AppSpacing.s8),
-          AppButton(label: 'Danger Button', onPressed: () {}, type: AppButtonType.danger),
+          AppButton(
+              label: 'Danger Button',
+              onPressed: () {},
+              type: AppButtonType.danger),
           const SizedBox(height: AppSpacing.s8),
-          AppButton(label: 'Emergency Button', onPressed: () {}, type: AppButtonType.emergency),
+          AppButton(
+              label: 'Emergency Button',
+              onPressed: () {},
+              type: AppButtonType.emergency),
           const SizedBox(height: AppSpacing.s8),
           AppButton(label: 'Loading Button', onPressed: () {}, isLoading: true),
-          
           const Divider(height: AppSpacing.s32),
-
           _buildSectionTitle('Cards'),
-          const AppCard(
+          AppCard(
             child: Text('Default Card Content', style: AppTypography.body),
           ),
           const SizedBox(height: AppSpacing.s8),
-          const AppCard(
+          AppCard(
             type: AppCardType.status,
             child: Text('Status Card Content', style: AppTypography.body),
           ),
           const SizedBox(height: AppSpacing.s8),
-          const AppCard(
+          AppCard(
             type: AppCardType.emergency,
             child: Text('Emergency Card Content', style: AppTypography.body),
           ),
-
           const Divider(height: AppSpacing.s32),
-
           _buildSectionTitle('Inputs'),
           const AppTextField(label: 'Email', hint: 'Enter email'),
           const SizedBox(height: AppSpacing.s8),
-          const AppTextField(label: 'Password', obscureText: true, errorText: 'Invalid password'),
-
+          const AppTextField(
+              label: 'Password',
+              obscureText: true,
+              errorText: 'Invalid password'),
           const Divider(height: AppSpacing.s32),
-
           _buildSectionTitle('Chips & Badges'),
           Wrap(
             spacing: AppSpacing.s8,
@@ -80,9 +84,7 @@ class DesignSystemShowcase extends StatelessWidget {
               const AppBadge(text: '3', color: AppColors.blue500),
             ],
           ),
-
           const Divider(height: AppSpacing.s32),
-
           _buildSectionTitle('Status Indicators'),
           const AppStatusIndicator(state: RiskState.safe, label: 'Safe'),
           const SizedBox(height: AppSpacing.s8),
@@ -92,10 +94,9 @@ class DesignSystemShowcase extends StatelessWidget {
           const SizedBox(height: AppSpacing.s8),
           const AppStatusIndicator(state: RiskState.danger, label: 'Danger'),
           const SizedBox(height: AppSpacing.s8),
-          const AppStatusIndicator(state: RiskState.emergency, label: 'Emergency'),
-
+          const AppStatusIndicator(
+              state: RiskState.emergency, label: 'Emergency'),
           const Divider(height: AppSpacing.s32),
-
           _buildSectionTitle('Alert Banners'),
           const AppAlertBanner(
             state: RiskState.warning,
@@ -110,9 +111,7 @@ class DesignSystemShowcase extends StatelessWidget {
             description: 'Flood levels have exceeded critical limits.',
             actionLabel: 'Instructions',
           ),
-
           const Divider(height: AppSpacing.s32),
-
           _buildSectionTitle('Loaders'),
           const AppLoading(isCentered: false),
         ],
@@ -123,7 +122,8 @@ class DesignSystemShowcase extends StatelessWidget {
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.s16),
-      child: Text(title, style: AppTypography.title.copyWith(color: AppColors.gray500)),
+      child: Text(title,
+          style: AppTypography.title.copyWith(color: AppColors.gray500)),
     );
   }
 }

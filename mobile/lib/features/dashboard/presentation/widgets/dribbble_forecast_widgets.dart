@@ -1,0 +1,1445 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import '../../../predictions/data/models/live_conditions_model.dart';
+
+// ============================================================================
+// 1. LOCATION BAR — Area selector only (GPS is inside the bottom sheet)
+// ============================================================================
+class DribbbleLocationBar extends StatelessWidget {
+  final String activeAreaName;
+  final bool isGpsActive;
+  final VoidCallback onChangeArea;
+
+  const DribbbleLocationBar({
+    super.key,
+    required this.activeAreaName,
+    this.isGpsActive = false,
+    required this.onChangeArea,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22.0),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x060F172A),
+            blurRadius: 10,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: InkWell(
+        onTap: onChangeArea,
+        borderRadius: BorderRadius.circular(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: isGpsActive ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(
+                isGpsActive ? Icons.my_location : Icons.location_on,
+                color: isGpsActive ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    isGpsActive ? 'LOKASI GPS SAAT INI' : 'WILAYAH TERPILIH',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: isGpsActive ? const Color(0xFF16A34A) : const Color(0xFF64748B),
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          activeAreaName,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                            letterSpacing: -0.2,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 24,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// 2. HIGHLIGHT HERO FLOOD WARNING CARD — SIMPLIFIED, STRAIGHT TO THE POINT
+// ============================================================================
+class MockupHeroFloodCard extends StatelessWidget {
+  final FloodLikelihoodData floodLikelihood;
+  final VoidCallback onEvacuationPressed;
+  final VoidCallback? onStationDetail;
+
+  const MockupHeroFloodCard({
+    super.key,
+    required this.floodLikelihood,
+    required this.onEvacuationPressed,
+    this.onStationDetail,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tier = floodLikelihood.warningTier.toUpperCase();
+
+    List<Color> gradientColors;
+    Color iconCircleBg;
+    Color iconCircleColor;
+    IconData topIcon;
+    String riskTitle;
+
+    if (tier == 'BAHAYA') {
+      gradientColors = const [Color(0xFFDC2626), Color(0xFFB91C1C)];
+      iconCircleBg = const Color(0xFFFEE2E2);
+      iconCircleColor = const Color(0xFFDC2626);
+      topIcon = Icons.warning_amber_rounded;
+      riskTitle = 'RISIKO BANJIR TINGGI';
+    } else if (tier == 'WASPADA') {
+      gradientColors = const [Color(0xFFEA580C), Color(0xFFC2410C)];
+      iconCircleBg = const Color(0xFFFFEDD5);
+      iconCircleColor = const Color(0xFFC2410C);
+      topIcon = Icons.warning_rounded;
+      riskTitle = 'RISIKO BANJIR SEDANG';
+    } else {
+      gradientColors = const [Color(0xFF007953), Color(0xFF006745)];
+      iconCircleBg = const Color(0xFFD1FAE5);
+      iconCircleColor = const Color(0xFF007953);
+      topIcon = Icons.verified_user_rounded;
+      riskTitle = 'RISIKO BANJIR RENDAH';
+    }
+
+    String predictionText;
+    if (floodLikelihood.isFloodWithin1h) {
+      predictionText = 'Bahaya dalam 1 jam ke depan';
+    } else if (tier == 'WASPADA') {
+      predictionText = 'Waspada dalam 1 jam ke depan';
+    } else {
+      predictionText = 'Aman dalam 1 jam ke depan';
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: gradientColors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24.0),
+        boxShadow: [
+          BoxShadow(
+            color: gradientColors[0].withValues(alpha: 0.35),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20.0, 20.0, 20.0, 16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Status Row: Icon + Risk Label + Headline + Probability
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: iconCircleBg,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          topIcon,
+                          color: iconCircleColor,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            riskTitle,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            floodLikelihood.headline,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.20),
+                      borderRadius: BorderRadius.circular(16.0),
+                    ),
+                    child: Text(
+                      '${floodLikelihood.floodProbabilityPercent.toInt()}%',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // 2. Prediction Box (simplified — no label, just result)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 14.0),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16.0),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      topIcon,
+                      color: iconCircleColor,
+                      size: 22,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      predictionText,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 3. Telemetry (icons + labels + values)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _buildTelemetryItem(
+                    icon: Icons.waves,
+                    label: 'Debit air',
+                    value: '${floodLikelihood.flowVelocityMps.toStringAsFixed(1).replaceAll('.', ',')} m³/dtk',
+                  ),
+                  Container(
+                    height: 28,
+                    width: 1,
+                    color: Colors.white.withValues(alpha: 0.25),
+                  ),
+                  _buildTelemetryItem(
+                    icon: Icons.access_time_rounded,
+                    label: 'Waktu transit',
+                    value: '~ ${floodLikelihood.transitTimeMinutes} mnt',
+                  ),
+                  Container(
+                    height: 28,
+                    width: 1,
+                    color: Colors.white.withValues(alpha: 0.25),
+                  ),
+                  _buildTelemetryItem(
+                    icon: Icons.water_drop,
+                    label: 'Hujan 1 jam',
+                    value: '${floodLikelihood.rainfallNext1hMm.toStringAsFixed(1).replaceAll('.', ',')} mm',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              // 4. Narration — tappable to open station detail bottom sheet
+              InkWell(
+                onTap: onStationDetail,
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2.0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          floodLikelihood.prediction1hExplanation.isNotEmpty &&
+                                  (tier == 'BAHAYA' || tier == 'WASPADA')
+                              ? floodLikelihood.prediction1hExplanation
+                              : 'Curah hujan dan debit air terpantau normal.',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.90),
+                            fontSize: 13,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.expand_more_rounded,
+                        color: Colors.white.withValues(alpha: 0.70),
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // 5. Evacuation Guide Button
+              InkWell(
+                onTap: onEvacuationPressed,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      width: 1,
+                    ),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.article_outlined, color: Colors.white, size: 20),
+                      SizedBox(width: 10),
+                      Text(
+                        'Panduan evakuasi',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Spacer(),
+                      Icon(Icons.chevron_right, color: Colors.white, size: 20),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTelemetryItem({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Icon(icon, color: Colors.white.withValues(alpha: 0.85), size: 20),
+        const SizedBox(width: 8),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.75),
+                fontSize: 10.5,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// 3. WEATHER CARD (EXACT MOCKUP MATCH)
+// ============================================================================
+class MockupWeatherCard extends StatelessWidget {
+  final String areaName;
+  final CurrentWeatherData weather;
+
+  const MockupWeatherCard({
+    super.key,
+    required this.areaName,
+    required this.weather,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18.0),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x060F172A),
+            blurRadius: 10,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Left: Blue squircle with sun/cloud + Weather & Temperature
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2563EB),
+                    borderRadius: BorderRadius.circular(14.0),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned(
+                        top: 9,
+                        left: 9,
+                        child: Container(
+                          width: 14,
+                          height: 14,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFBBF24),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                      const Positioned(
+                        bottom: 8,
+                        right: 8,
+                        child: Icon(
+                          Icons.cloud,
+                          color: Colors.white,
+                          size: 26,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Cuaca di $areaName',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${weather.condition} • ${weather.temperature.round()}°C',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Vertical Divider
+          Container(
+            height: 36,
+            width: 1,
+            color: const Color(0xFFE2E8F0),
+            margin: const EdgeInsets.symmetric(horizontal: 12),
+          ),
+
+          // Right: Precipitation rate (0 mm/jam)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Curah hujan saat ini',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${weather.precipitationRateMmH.toInt()} mm/jam',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF2563EB),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// 4. WATER LEVEL LINE CHART CARD (EXACT MOCKUP MATCH WITH DROPDOWN)
+// ============================================================================
+class MockupWaterLevelChartCard extends StatefulWidget {
+  final List<WaterGateStationTelemetryData> stations;
+
+  const MockupWaterLevelChartCard({
+    super.key,
+    required this.stations,
+  });
+
+  @override
+  State<MockupWaterLevelChartCard> createState() =>
+      _MockupWaterLevelChartCardState();
+}
+
+class _MockupWaterLevelChartCardState extends State<MockupWaterLevelChartCard> {
+  WaterGateStationTelemetryData? _selectedStation;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.stations.isNotEmpty) {
+      _selectedStation = widget.stations.firstWhere(
+        (s) => s.stationName.toUpperCase().contains('KATULAMPA'),
+        orElse: () => widget.stations.first,
+      );
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant MockupWaterLevelChartCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_selectedStation == null && widget.stations.isNotEmpty) {
+      _selectedStation = widget.stations.first;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.stations.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    // Deduplicate stations by stationId to prevent Flutter Dropdown duplicate value assertions
+    final uniqueStations = <int, WaterGateStationTelemetryData>{};
+    for (final s in widget.stations) {
+      uniqueStations.putIfAbsent(s.stationId, () => s);
+    }
+    final stationList = uniqueStations.values.toList();
+    if (stationList.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final currentStationId = (_selectedStation != null && uniqueStations.containsKey(_selectedStation!.stationId))
+        ? _selectedStation!.stationId
+        : (stationList.any((s) => s.stationName.toUpperCase().contains('KATULAMPA'))
+            ? stationList.firstWhere((s) => s.stationName.toUpperCase().contains('KATULAMPA')).stationId
+            : stationList.first.stationId);
+    final station = uniqueStations[currentStationId]!;
+    final points = station.historyPoints;
+
+    String currentShortName = station.stationName
+        .replaceAll('P.A. ', '')
+        .replaceAll('Bendung. ', '')
+        .replaceAll('P.S. ', '')
+        .replaceAll('Pompa ', '');
+    if (currentShortName.length > 14) {
+      currentShortName = '${currentShortName.substring(0, 12)}...';
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+      padding: const EdgeInsets.all(18.0),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22.0),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x060F172A),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header: Title & Bottom Sheet Selector Button
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Grafik Ketinggian Air',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                  letterSpacing: -0.2,
+                ),
+              ),
+
+              // Bottom Sheet selector button
+              InkWell(
+                onTap: () => _showStationSelectorBottomSheet(
+                  context,
+                  stationList,
+                  currentStationId,
+                ),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        currentShortName,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 18,
+                        color: Color(0xFF64748B),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Station Details Subtitle
+          Row(
+            children: [
+              Text(
+                'Pos: ${station.stationName}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: station.trend == 'NAIK'
+                      ? const Color(0xFFFEF2F2)
+                      : const Color(0xFFF0FDF4),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      station.trend == 'NAIK'
+                          ? Icons.trending_up
+                          : (station.trend == 'TURUN'
+                              ? Icons.trending_down
+                              : Icons.trending_flat),
+                      size: 14,
+                      color: station.trend == 'NAIK'
+                          ? const Color(0xFFEF4444)
+                          : const Color(0xFF10B981),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${station.waterLevelCm.toInt()} cm (${station.trend})',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: station.trend == 'NAIK'
+                            ? const Color(0xFFEF4444)
+                            : const Color(0xFF10B981),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Custom Line Chart
+          SizedBox(
+            height: 160,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: WaterLevelChartPainter(
+                points: points,
+                siagaThreshold: station.thresholdSiaga3,
+                currentLevel: station.waterLevelCm,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Threshold Indicator Legend
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 16,
+                height: 2,
+                color: const Color(0xFFF97316),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Ambang Siaga 3: ${station.thresholdSiaga3.toInt()} cm',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF2563EB),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Text(
+                'Tinggi Muka Air (cm)',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showStationSelectorBottomSheet(
+    BuildContext context,
+    List<WaterGateStationTelemetryData> stations,
+    int currentStationId,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(ctx).padding.bottom + 16,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              // Drag handle
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFCBD5E1),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Title & Close Button
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.water_rounded,
+                        color: Color(0xFF2563EB),
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pilih Pos Pemantauan Air',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Grafik ketinggian air & status siaga',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B)),
+                      onPressed: () => Navigator.pop(ctx),
+                      splashRadius: 20,
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 24, thickness: 1, color: Color(0xFFF1F5F9)),
+              // Station List
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(ctx).size.height * 0.55,
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                  itemCount: stations.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final item = stations[index];
+                    final isSelected = item.stationId == currentStationId;
+
+                    Color statusColor;
+                    Color statusBg;
+                    String statusLabel = item.statusTier.toUpperCase();
+                    if (statusLabel.contains('SIAGA 1') || statusLabel.contains('BAHAYA')) {
+                      statusColor = const Color(0xFFDC2626);
+                      statusBg = const Color(0xFFFEF2F2);
+                    } else if (statusLabel.contains('SIAGA 2') || statusLabel.contains('WASPADA')) {
+                      statusColor = const Color(0xFFEA580C);
+                      statusBg = const Color(0xFFFFF7ED);
+                    } else if (statusLabel.contains('SIAGA 3') || statusLabel.contains('HATI')) {
+                      statusColor = const Color(0xFFD97706);
+                      statusBg = const Color(0xFFFFFBEB);
+                    } else {
+                      statusColor = const Color(0xFF16A34A);
+                      statusBg = const Color(0xFFF0FDF4);
+                    }
+
+                    return InkWell(
+                      onTap: () {
+                        setState(() {
+                          _selectedStation = item;
+                        });
+                        Navigator.pop(ctx);
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+                            width: isSelected ? 1.6 : 1.0,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFF1F5F9),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.waves_rounded,
+                                size: 18,
+                                color: isSelected ? Colors.white : const Color(0xFF64748B),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.stationName,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
+                                      color: isSelected ? const Color(0xFF1E40AF) : const Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${item.location.isNotEmpty ? "${item.location} • " : ""}Tinggi: ${item.waterLevelCm.toInt()} cm',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: statusBg,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                statusLabel,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: statusColor,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(
+                              isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                              size: 20,
+                              color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+// Custom Painter for clean, high-DPI water level telemetry chart
+class WaterLevelChartPainter extends CustomPainter {
+  final List<WaterLevelPointData> points;
+  final double siagaThreshold;
+  final double currentLevel;
+
+  WaterLevelChartPainter({
+    required this.points,
+    required this.siagaThreshold,
+    required this.currentLevel,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.isEmpty) return;
+
+    const double chartBottom = 136;
+    const double chartTop = 14;
+    const double chartLeft = 10;
+    final double chartRight = size.width - 10;
+    final double chartWidth = chartRight - chartLeft;
+    const double chartHeight = chartBottom - chartTop;
+
+    // Calculate max and min values for vertical scaling
+    double maxVal = siagaThreshold * 1.25;
+    double minVal = 0.0;
+    for (var p in points) {
+      if (p.waterLevelCm > maxVal) maxVal = p.waterLevelCm * 1.15;
+    }
+    if (maxVal == minVal) maxVal = 100.0;
+
+    double getY(double val) {
+      final ratio = (val - minVal) / (maxVal - minVal);
+      return chartBottom - (ratio * chartHeight);
+    }
+
+    double getX(int index, int total) {
+      if (total <= 1) return chartLeft + chartWidth / 2;
+      return chartLeft + (index / (total - 1)) * chartWidth;
+    }
+
+    // 1. Draw Siaga threshold dashed line
+    final thresholdY = getY(siagaThreshold);
+    if (thresholdY >= chartTop && thresholdY <= chartBottom) {
+      final dashPaint = Paint()
+        ..color = const Color(0xFFF97316).withValues(alpha: 0.8)
+        ..strokeWidth = 1.2
+        ..style = PaintingStyle.stroke;
+
+      double startX = chartLeft;
+      while (startX < chartRight) {
+        canvas.drawLine(
+          Offset(startX, thresholdY),
+          Offset(min(startX + 6, chartRight), thresholdY),
+          dashPaint,
+        );
+        startX += 10;
+      }
+    }
+
+    // 2. Prepare Path for Line and Gradient Fill
+    final linePath = Path();
+    final fillPath = Path();
+
+    final List<Offset> pointOffsets = [];
+    for (int i = 0; i < points.length; i++) {
+      final x = getX(i, points.length);
+      final y = getY(points[i].waterLevelCm);
+      pointOffsets.add(Offset(x, y));
+      if (i == 0) {
+        linePath.moveTo(x, y);
+        fillPath.moveTo(x, chartBottom);
+        fillPath.lineTo(x, y);
+      } else {
+        // Cubic bezier smoothing
+        final prev = pointOffsets[i - 1];
+        final midX = (prev.dx + x) / 2;
+        linePath.cubicTo(midX, prev.dy, midX, y, x, y);
+        fillPath.cubicTo(midX, prev.dy, midX, y, x, y);
+      }
+    }
+    fillPath.lineTo(pointOffsets.last.dx, chartBottom);
+    fillPath.close();
+
+    // 3. Draw Gradient Fill under line
+    final fillPaint = Paint()
+      ..shader = LinearGradient(
+        colors: [
+          const Color(0xFF3B82F6).withValues(alpha: 0.28),
+          const Color(0xFF3B82F6).withValues(alpha: 0.0),
+        ],
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+      ).createShader(Rect.fromLTWH(chartLeft, chartTop, chartWidth, chartHeight));
+
+    canvas.drawPath(fillPath, fillPaint);
+
+    // 4. Draw Line
+    final linePaint = Paint()
+      ..color = const Color(0xFF2563EB)
+      ..strokeWidth = 2.8
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawPath(linePath, linePaint);
+
+    // 5. Draw Point Markers & Value Labels
+    final pointPaint = Paint()..color = const Color(0xFF2563EB);
+    final innerWhitePaint = Paint()..color = Colors.white;
+
+    for (int i = 0; i < pointOffsets.length; i++) {
+      final pt = pointOffsets[i];
+      canvas.drawCircle(pt, 5.0, pointPaint);
+      canvas.drawCircle(pt, 2.5, innerWhitePaint);
+
+      // Label below chart
+      final textSpan = TextSpan(
+        text: points[i].timestampLabel,
+        style: const TextStyle(
+          color: Color(0xFF94A3B8),
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+      final textPainter = TextPainter(
+        text: textSpan,
+        textDirection: TextDirection.ltr,
+      );
+      textPainter.layout();
+      textPainter.paint(
+        canvas,
+        Offset(pt.dx - textPainter.width / 2, chartBottom + 6),
+      );
+
+      // Value label on active latest point
+      if (i == pointOffsets.length - 1) {
+        final valSpan = TextSpan(
+          text: '${points[i].waterLevelCm.toInt()} cm',
+          style: const TextStyle(
+            color: Color(0xFF1E3A8A),
+            fontSize: 10.5,
+            fontWeight: FontWeight.w800,
+          ),
+        );
+        final valPainter = TextPainter(
+          text: valSpan,
+          textDirection: TextDirection.ltr,
+        );
+        valPainter.layout();
+        valPainter.paint(
+          canvas,
+          Offset(pt.dx - valPainter.width / 2, pt.dy - 16),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant WaterLevelChartPainter oldDelegate) {
+    return oldDelegate.points != points || oldDelegate.currentLevel != currentLevel;
+  }
+}
+
+// ============================================================================
+// 5. REAL HOURLY FORECAST HORIZONTAL STRIP
+// ============================================================================
+class DribbbleHourlyForecastCard extends StatelessWidget {
+  final List<HourlyForecastItemData> items;
+
+  const DribbbleHourlyForecastCard({
+    super.key,
+    required this.items,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Prakiraan Cuaca Per Jam',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                  letterSpacing: -0.2,
+                ),
+              ),
+              Row(
+                children: [
+                  Icon(Icons.schedule, size: 14, color: Color(0xFF64748B)),
+                  SizedBox(width: 4),
+                  Text(
+                    'Real BMKG & Radar',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 128,
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final item = items[index];
+              final isNow = index == 0;
+
+              IconData icon;
+              switch (item.iconType) {
+                case 'rain_heavy':
+                case 'thunderstorm':
+                  icon = Icons.thunderstorm;
+                  break;
+                case 'rain_light':
+                case 'rain_medium':
+                case 'drizzle':
+                  icon = Icons.grain;
+                  break;
+                case 'cloudy':
+                case 'partly_cloudy':
+                  icon = Icons.cloud_outlined;
+                  break;
+                case 'sunny':
+                  icon = Icons.wb_sunny_outlined;
+                  break;
+                default:
+                  icon = Icons.water_drop_outlined;
+              }
+
+              return Container(
+                width: 90,
+                padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 8.0),
+                decoration: BoxDecoration(
+                  color: isNow ? const Color(0xFFEFF6FF) : Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: isNow ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0),
+                    width: isNow ? 1.5 : 1.0,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      item.timeLabel,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: isNow ? FontWeight.w800 : FontWeight.w600,
+                        color: isNow ? const Color(0xFF1D4ED8) : const Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Icon(
+                      icon,
+                      size: 22,
+                      color: isNow ? const Color(0xFF2563EB) : const Color(0xFF475569),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${item.temperature.round()}°',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${item.rainProbability}% hujan',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: item.rainProbability > 50
+                            ? const Color(0xFF2563EB)
+                            : const Color(0xFF94A3B8),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// 6. EVACUATION CHECKLIST & FACTORS BOTTOM SHEET
+// ============================================================================
+class EvacuationInstructionSheet {
+  static void show(BuildContext context, FloodLikelihoodData data) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFCBD5E1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.emergency_rounded, color: Color(0xFFEF4444), size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          data.headline,
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                        ),
+                        Text(
+                          data.etaText,
+                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'FAKTOR PENYEBAB RISIKO',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF64748B), letterSpacing: 0.8),
+              ),
+              const SizedBox(height: 8),
+              ...data.contributingFactors.map(
+                (f) => Padding(
+                  padding: const EdgeInsets.only(bottom: 6.0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('• ', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                      Expanded(
+                        child: Text(f, style: const TextStyle(fontSize: 13, color: Color(0xFF334155))),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'PANDUAN LANGKAH SIAGA / EVAKUASI',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF64748B), letterSpacing: 0.8),
+              ),
+              const SizedBox(height: 8),
+              ...data.evacuationChecklist.map(
+                (step) => Container(
+                  margin: const EdgeInsets.only(bottom: 8.0),
+                  padding: const EdgeInsets.all(10.0),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.check_circle, size: 16, color: Color(0xFF10B981)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          step,
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

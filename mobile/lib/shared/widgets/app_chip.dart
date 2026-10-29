@@ -27,10 +27,10 @@ class AppChip extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final bgColor = isSelected 
-        ? (color ?? theme.colorScheme.primary) 
+    final bgColor = isSelected
+        ? (color ?? theme.colorScheme.primary)
         : (isDark ? AppColors.gray800 : AppColors.gray200);
-    
+
     final fgColor = isSelected
         ? AppColors.white
         : (isDark ? AppColors.gray300 : AppColors.gray700);
@@ -40,10 +40,13 @@ class AppChip extends StatelessWidget {
       avatar: icon != null ? Icon(icon, size: 16, color: fgColor) : null,
       onPressed: onTap,
       backgroundColor: bgColor,
-      labelStyle: AppTypography.caption.copyWith(color: fgColor, fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500),
+      labelStyle: AppTypography.caption.copyWith(
+          color: fgColor,
+          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500),
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.full),
       side: BorderSide.none,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
     );
   }
 }

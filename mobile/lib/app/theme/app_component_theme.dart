@@ -7,7 +7,8 @@ import 'app_elevation.dart';
 class AppComponentTheme {
   AppComponentTheme._();
 
-  static ElevatedButtonThemeData getElevatedButtonTheme(Color primary, Color onPrimary) {
+  static ElevatedButtonThemeData getElevatedButtonTheme(
+      Color primary, Color onPrimary) {
     return ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         foregroundColor: onPrimary,
@@ -46,11 +47,13 @@ class AppComponentTheme {
     );
   }
 
-  static InputDecorationTheme getInputDecorationTheme(Color primary, Color error, Color border) {
+  static InputDecorationTheme getInputDecorationTheme(
+      Color primary, Color error, Color border) {
     return InputDecorationTheme(
       filled: true,
       fillColor: Colors.transparent,
-      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+      contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
       border: OutlineInputBorder(
         borderRadius: AppRadius.medium,
         borderSide: BorderSide(color: border),
@@ -71,7 +74,8 @@ class AppComponentTheme {
         borderRadius: AppRadius.medium,
         borderSide: BorderSide(color: error, width: 2),
       ),
-      labelStyle: AppTypography.label.copyWith(color: border), // Or an appropriate color
+      labelStyle: AppTypography.label
+          .copyWith(color: border), // Or an appropriate color
       errorStyle: AppTypography.error.copyWith(color: error),
     );
   }

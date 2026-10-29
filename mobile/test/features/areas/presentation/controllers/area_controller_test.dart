@@ -7,19 +7,27 @@ import 'package:flood_guardian/core/errors/failure.dart';
 import 'package:flood_guardian/core/network/models/api_meta.dart';
 import 'package:flood_guardian/core/network/models/pagination_meta.dart';
 
+import 'package:flood_guardian/app/config/app_config.dart';
+
 class MockAreaRepository implements AreaRepository {
   bool shouldThrow = false;
   PaginatedResponse<AreaModel>? paginatedResponse;
   String? storedAreaId;
 
   @override
-  Future<PaginatedResponse<AreaModel>> getAreas({int page = 1, int pageSize = 10}) async {
+  Future<PaginatedResponse<AreaModel>> getAreas({
+    int page = 1,
+    int pageSize = 10,
+    String? status,
+    String? search,
+  }) async {
     if (shouldThrow) throw const ServerFailure('Server error', '500');
     return paginatedResponse!;
   }
 
   @override
-  Future<SuccessResponse<AreaModel>> getAreaById(String id) async => throw UnimplementedError();
+  Future<SuccessResponse<AreaModel>> getAreaById(String id) async =>
+      throw UnimplementedError();
 
   @override
   Future<void> saveSelectedAreaId(String areaId) async {}
@@ -34,6 +42,10 @@ class MockAreaRepository implements AreaRepository {
 void main() {
   late AreaController controller;
   late MockAreaRepository mockRepository;
+
+  setUpAll(() {
+    AppConfig.init('development');
+  });
 
   setUp(() {
     mockRepository = MockAreaRepository();
@@ -53,8 +65,16 @@ void main() {
   group('loadAreas', () {
     test('should emit loaded status on success', () async {
       mockRepository.paginatedResponse = PaginatedResponse(
+        success: true,
         data: [tAreaModel],
-        meta: const ApiMeta(pagination: PaginationMeta(page: 1, pageSize: 20, total: 1, totalPages: 1, hasNext: false, hasPrevious: false)),
+        meta: const ApiMeta(
+            pagination: PaginationMeta(
+                page: 1,
+                pageSize: 20,
+                total: 1,
+                totalPages: 1,
+                hasNext: false,
+                hasPrevious: false)),
         requestId: '123',
         timestamp: DateTime.now(),
         version: 'v1',

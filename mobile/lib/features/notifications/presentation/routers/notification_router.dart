@@ -10,7 +10,8 @@ class NotificationRouter {
   NotificationRouter({
     required this.navigatorKey,
     AreaController? areaController,
-  }) : _areaController = areaController ?? ServiceLocator.instance.areaController;
+  }) : _areaController =
+            areaController ?? ServiceLocator.instance.areaController;
 
   /// Handles an incoming notification tap payload.
   void handleNotificationTap(Map<String, dynamic> payload) {

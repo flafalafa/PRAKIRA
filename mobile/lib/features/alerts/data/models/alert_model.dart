@@ -42,7 +42,8 @@ class AlertExplanationModel extends Equatable {
   factory AlertExplanationModel.fromJson(Map<String, dynamic> json) {
     return AlertExplanationModel(
       primaryRiskFactors: List<String>.from(json['primary_risk_factors'] ?? []),
-      supportingObservations: List<String>.from(json['supporting_observations'] ?? []),
+      supportingObservations:
+          List<String>.from(json['supporting_observations'] ?? []),
       triggeredRules: List<String>.from(json['triggered_rules'] ?? []),
       confidenceExplanation: json['confidence_explanation'] as String? ?? '',
       missingData: List<String>.from(json['missing_data'] ?? []),
@@ -100,20 +101,25 @@ class AlertModel extends Equatable {
       areaId: json['area_id'] as String,
       alertLevel: AlertLevel.fromString(json['alert_level'] as String?),
       riskScore: (json['risk_score'] as num).toDouble(),
-      confidence: json['confidence'] != null ? (json['confidence'] as num).toDouble() : null,
+      confidence: json['confidence'] != null
+          ? (json['confidence'] as num).toDouble()
+          : null,
       predictionId: json['prediction_id'] as String,
       title: json['title'] as String,
       message: json['message'] as String,
       recommendation: json['recommendation'] as String?,
       issuedAt: DateTime.parse(json['issued_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
-      expiresAt: json['expires_at'] != null ? DateTime.tryParse(json['expires_at'] as String) : null,
+      expiresAt: json['expires_at'] != null
+          ? DateTime.tryParse(json['expires_at'] as String)
+          : null,
       estimatedArrivalTime: json['estimated_arrival_time'] != null
           ? DateTime.tryParse(json['estimated_arrival_time'] as String)
           : null,
       alertStatus: json['alert_status'] as String? ?? 'unknown',
       explanation: json['explanation'] != null
-          ? AlertExplanationModel.fromJson(json['explanation'] as Map<String, dynamic>)
+          ? AlertExplanationModel.fromJson(
+              json['explanation'] as Map<String, dynamic>)
           : null,
     );
   }

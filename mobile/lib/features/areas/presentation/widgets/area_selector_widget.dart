@@ -45,7 +45,8 @@ class _AreaSelectorWidgetState extends State<AreaSelectorWidget> {
       case AreaStateStatus.error:
         return AppErrorState(
           title: 'Failed to Load Areas',
-          message: widget.controller.error?.message ?? 'An unknown error occurred.',
+          message:
+              widget.controller.error?.message ?? 'An unknown error occurred.',
           onRetry: () => widget.controller.loadAreas(),
         );
       case AreaStateStatus.empty:
@@ -74,10 +75,12 @@ class _AreaSelectorWidgetState extends State<AreaSelectorWidget> {
           child: AppCard(
             onTap: () => widget.controller.selectArea(area.areaId),
             child: ListTile(
-              title: Text(area.areaName, style: const TextStyle(fontWeight: FontWeight.bold)),
+              title: Text(area.areaName,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(area.areaCode),
               trailing: isSelected
-                  ? Icon(Icons.check_circle, color: Theme.of(context).primaryColor)
+                  ? Icon(Icons.check_circle,
+                      color: Theme.of(context).primaryColor)
                   : const Icon(Icons.circle_outlined, color: Colors.grey),
             ),
           ),

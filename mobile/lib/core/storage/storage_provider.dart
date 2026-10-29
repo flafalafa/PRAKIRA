@@ -18,7 +18,7 @@ abstract class SecureStorage {
 class StorageProvider implements LocalStorage, SecureStorage {
   static late SharedPreferences _sharedPrefs;
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
-  
+
   static final StorageProvider _instance = StorageProvider._internal();
   factory StorageProvider() => _instance;
   StorageProvider._internal();

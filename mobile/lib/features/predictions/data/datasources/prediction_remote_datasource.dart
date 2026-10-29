@@ -3,6 +3,7 @@ import '../../../../core/network/models/api_response.dart';
 import 'package:dio/dio.dart';
 import '../../../../core/errors/network_exceptions.dart';
 import '../models/prediction_model.dart';
+import '../models/live_conditions_model.dart';
 
 abstract class PredictionRemoteDataSource {
   Future<PaginatedResponse<PredictionModel>> getPredictions({
@@ -12,6 +13,8 @@ abstract class PredictionRemoteDataSource {
   });
 
   Future<SuccessResponse<PredictionModel>> getCurrentPrediction(String areaId);
+
+  Future<SuccessResponse<LiveConditionsModel>> getLiveConditions(String areaId);
 }
 
 class PredictionRemoteDataSourceImpl implements PredictionRemoteDataSource {
@@ -35,7 +38,7 @@ class PredictionRemoteDataSourceImpl implements PredictionRemoteDataSource {
         '/areas/$areaId/predictions',
         queryParameters: queryParams,
       );
-      
+
       return PaginatedResponse.fromJson(
         response.data,
         (json) => PredictionModel.fromJson(json as Map<String, dynamic>),
@@ -46,10 +49,11 @@ class PredictionRemoteDataSourceImpl implements PredictionRemoteDataSource {
   }
 
   @override
-  Future<SuccessResponse<PredictionModel>> getCurrentPrediction(String areaId) async {
+  Future<SuccessResponse<PredictionModel>> getCurrentPrediction(
+      String areaId) async {
     try {
       final response = await apiClient.get('/areas/$areaId/prediction');
-      
+
       return SuccessResponse.fromJson(
         response.data,
         (json) => PredictionModel.fromJson(json as Map<String, dynamic>),
@@ -58,4 +62,20 @@ class PredictionRemoteDataSourceImpl implements PredictionRemoteDataSource {
       throw mapDioExceptionToNetworkException(e);
     }
   }
+
+  @override
+  Future<SuccessResponse<LiveConditionsModel>> getLiveConditions(
+      String areaId) async {
+    try {
+      final response = await apiClient.get('/areas/$areaId/live-conditions');
+
+      return SuccessResponse.fromJson(
+        response.data,
+        (json) => LiveConditionsModel.fromJson(json as Map<String, dynamic>),
+      );
+    } on DioException catch (e) {
+      throw mapDioExceptionToNetworkException(e);
+    }
+  }
 }
+

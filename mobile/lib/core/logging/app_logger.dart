@@ -26,7 +26,8 @@ class AppLogger {
     _log(LogLevel.error, message, error, stackTrace);
   }
 
-  static void _log(LogLevel level, String message, [dynamic error, StackTrace? stackTrace]) {
+  static void _log(LogLevel level, String message,
+      [dynamic error, StackTrace? stackTrace]) {
     // In production, this can be directed to Crashlytics / Sentry / Datadog.
     // For now, write to Dart developer console.
     developer.log(

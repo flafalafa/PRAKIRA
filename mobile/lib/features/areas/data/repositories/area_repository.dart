@@ -6,7 +6,12 @@ import '../models/area_model.dart';
 import '../storage/area_selection_storage.dart';
 
 abstract class AreaRepository {
-  Future<PaginatedResponse<AreaModel>> getAreas({int page = 1, int pageSize = 10});
+  Future<PaginatedResponse<AreaModel>> getAreas({
+    int page = 1,
+    int pageSize = 50,
+    String? status,
+    String? search,
+  });
   Future<SuccessResponse<AreaModel>> getAreaById(String id);
   Future<void> saveSelectedAreaId(String areaId);
   Future<String?> getSelectedAreaId();
@@ -23,9 +28,19 @@ class AreaRepositoryImpl implements AreaRepository {
   });
 
   @override
-  Future<PaginatedResponse<AreaModel>> getAreas({int page = 1, int pageSize = 10}) async {
+  Future<PaginatedResponse<AreaModel>> getAreas({
+    int page = 1,
+    int pageSize = 50,
+    String? status = 'ACTIVE',
+    String? search,
+  }) async {
     try {
-      return await remoteDataSource.getAreas(page: page, pageSize: pageSize);
+      return await remoteDataSource.getAreas(
+        page: page,
+        pageSize: pageSize,
+        status: status,
+        search: search,
+      );
     } on NetworkException catch (e) {
       throw mapExceptionToFailure(e);
     } catch (e) {
@@ -49,7 +64,8 @@ class AreaRepositoryImpl implements AreaRepository {
     try {
       await selectionStorage.saveSelectedAreaId(areaId);
     } catch (e) {
-      throw CacheFailure('Failed to save area selection: ${e.toString()}', 'CACHE_ERROR');
+      throw CacheFailure(
+          'Failed to save area selection: ${e.toString()}', 'CACHE_ERROR');
     }
   }
 
@@ -58,7 +74,8 @@ class AreaRepositoryImpl implements AreaRepository {
     try {
       return await selectionStorage.getSelectedAreaId();
     } catch (e) {
-      throw CacheFailure('Failed to retrieve area selection: ${e.toString()}', 'CACHE_ERROR');
+      throw CacheFailure(
+          'Failed to retrieve area selection: ${e.toString()}', 'CACHE_ERROR');
     }
   }
 
@@ -67,7 +84,8 @@ class AreaRepositoryImpl implements AreaRepository {
     try {
       await selectionStorage.clearSelectedAreaId();
     } catch (e) {
-      throw CacheFailure('Failed to clear area selection: ${e.toString()}', 'CACHE_ERROR');
+      throw CacheFailure(
+          'Failed to clear area selection: ${e.toString()}', 'CACHE_ERROR');
     }
   }
 }

@@ -39,7 +39,7 @@ class AlertRemoteDataSourceImpl implements AlertRemoteDataSource {
         '/areas/$areaId/alerts',
         queryParameters: queryParams,
       );
-      
+
       return PaginatedResponse.fromJson(
         response.data,
         (json) => AlertModel.fromJson(json as Map<String, dynamic>),
@@ -53,7 +53,7 @@ class AlertRemoteDataSourceImpl implements AlertRemoteDataSource {
   Future<SuccessResponse<AlertModel>> getActiveAlert(String areaId) async {
     try {
       final response = await apiClient.get('/areas/$areaId/alerts/active');
-      
+
       return SuccessResponse.fromJson(
         response.data,
         (json) => AlertModel.fromJson(json as Map<String, dynamic>),
@@ -67,7 +67,7 @@ class AlertRemoteDataSourceImpl implements AlertRemoteDataSource {
   Future<SuccessResponse<AlertModel>> getAlertById(String id) async {
     try {
       final response = await apiClient.get('/alerts/$id');
-      
+
       return SuccessResponse.fromJson(
         response.data,
         (json) => AlertModel.fromJson(json as Map<String, dynamic>),

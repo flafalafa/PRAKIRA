@@ -12,7 +12,8 @@ abstract class NotificationRemoteDataSource {
     String? status,
   });
 
-  Future<SuccessResponse<Map<String, dynamic>>> getNotificationById(String notificationId);
+  Future<SuccessResponse<Map<String, dynamic>>> getNotificationById(
+      String notificationId);
 }
 
 class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
@@ -40,7 +41,7 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
         '/$areaId/notifications',
         queryParameters: queryParams,
       );
-      
+
       return PaginatedResponse.fromJson(
         response.data,
         (json) => json as Map<String, dynamic>,
@@ -51,10 +52,11 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
   }
 
   @override
-  Future<SuccessResponse<Map<String, dynamic>>> getNotificationById(String notificationId) async {
+  Future<SuccessResponse<Map<String, dynamic>>> getNotificationById(
+      String notificationId) async {
     try {
       final response = await apiClient.get('/notifications/$notificationId');
-      
+
       return SuccessResponse.fromJson(
         response.data,
         (json) => json as Map<String, dynamic>,

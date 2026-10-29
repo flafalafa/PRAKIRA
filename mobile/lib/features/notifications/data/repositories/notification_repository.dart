@@ -25,9 +25,12 @@ class NotificationRepository {
         status: status,
       );
 
-      final data = response.data.map((json) => NotificationModel.fromJson(json)).toList();
+      final data = response.data
+          .map((json) => NotificationModel.fromJson(json))
+          .toList();
 
       return PaginatedResponse<NotificationModel>(
+        success: true,
         data: data,
         meta: response.meta,
         requestId: response.requestId,
@@ -41,12 +44,15 @@ class NotificationRepository {
     }
   }
 
-  Future<SuccessResponse<NotificationModel>> getNotificationById(String notificationId) async {
+  Future<SuccessResponse<NotificationModel>> getNotificationById(
+      String notificationId) async {
     try {
-      final response = await remoteDataSource.getNotificationById(notificationId);
+      final response =
+          await remoteDataSource.getNotificationById(notificationId);
       final data = NotificationModel.fromJson(response.data);
 
       return SuccessResponse<NotificationModel>(
+        success: true,
         data: data,
         meta: response.meta,
         requestId: response.requestId,

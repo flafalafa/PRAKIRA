@@ -47,14 +47,16 @@ class AppStatusIndicator extends StatelessWidget {
         icon = AppIcons.danger;
         break;
       case RiskState.emergency:
-        bgColor = isDark ? AppColors.emergencyBgDark : AppColors.emergencyBgLight;
+        bgColor =
+            isDark ? AppColors.emergencyBgDark : AppColors.emergencyBgLight;
         fgColor = AppColors.emergency;
         icon = AppIcons.emergency;
         break;
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: AppRadius.medium,
@@ -67,7 +69,8 @@ class AppStatusIndicator extends StatelessWidget {
           const SizedBox(width: AppSpacing.s8),
           Text(
             label,
-            style: AppTypography.label.copyWith(color: fgColor, fontWeight: FontWeight.bold),
+            style: AppTypography.label
+                .copyWith(color: fgColor, fontWeight: FontWeight.bold),
           ),
         ],
       ),

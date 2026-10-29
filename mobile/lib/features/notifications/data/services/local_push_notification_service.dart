@@ -3,25 +3,30 @@ import 'package:flutter/foundation.dart';
 import '../../domain/services/push_notification_service.dart';
 
 /// A local/mock implementation of PushNotificationService.
-/// 
+///
 /// This is used because Firebase/FCM is not currently configured in the project.
-/// It provides the required abstraction boundary and allows the application to 
+/// It provides the required abstraction boundary and allows the application to
 /// handle permission states and simulate notification events without a real push provider.
 class LocalPushNotificationService implements PushNotificationService {
-  NotificationPermissionState _permissionState = NotificationPermissionState.unknown;
-  
-  final _permissionController = StreamController<NotificationPermissionState>.broadcast();
-  final _foregroundController = StreamController<Map<String, dynamic>>.broadcast();
+  NotificationPermissionState _permissionState =
+      NotificationPermissionState.unknown;
+
+  final _permissionController =
+      StreamController<NotificationPermissionState>.broadcast();
+  final _foregroundController =
+      StreamController<Map<String, dynamic>>.broadcast();
   final _tapController = StreamController<Map<String, dynamic>>.broadcast();
 
   @override
   NotificationPermissionState get permissionState => _permissionState;
 
   @override
-  Stream<NotificationPermissionState> get onPermissionChanged => _permissionController.stream;
+  Stream<NotificationPermissionState> get onPermissionChanged =>
+      _permissionController.stream;
 
   @override
-  Stream<Map<String, dynamic>> get onForegroundMessage => _foregroundController.stream;
+  Stream<Map<String, dynamic>> get onForegroundMessage =>
+      _foregroundController.stream;
 
   @override
   Stream<Map<String, dynamic>> get onNotificationTap => _tapController.stream;

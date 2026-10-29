@@ -23,9 +23,8 @@ class ApiMeta extends Equatable {
       lastUpdated: json['last_updated'] != null
           ? DateTime.tryParse(json['last_updated'] as String)
           : null,
-      warnings: json['warnings'] != null
-          ? List<String>.from(json['warnings'])
-          : null,
+      warnings:
+          json['warnings'] != null ? List<String>.from(json['warnings']) : null,
     );
   }
 

@@ -80,7 +80,8 @@ class NotificationModel extends Equatable {
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
       deliverySummary: json['delivery_summary'] != null
-          ? NotificationDeliveryStatus.fromJson(json['delivery_summary'] as Map<String, dynamic>)
+          ? NotificationDeliveryStatus.fromJson(
+              json['delivery_summary'] as Map<String, dynamic>)
           : null,
     );
   }

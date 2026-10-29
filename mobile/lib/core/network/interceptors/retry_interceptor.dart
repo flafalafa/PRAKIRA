@@ -18,17 +18,18 @@ class RetryInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final options = err.requestOptions;
-    
+
     if (_shouldRetry(err, options)) {
       int retryCount = options.extra['retryCount'] ?? 0;
-      
+
       if (retryCount < maxRetries) {
         retryCount++;
         options.extra['retryCount'] = retryCount;
 
         // Exponential backoff
         final delay = Duration(
-          milliseconds: initialDelay.inMilliseconds * math.pow(2, retryCount - 1).toInt(),
+          milliseconds:
+              initialDelay.inMilliseconds * math.pow(2, retryCount - 1).toInt(),
         );
 
         await Future.delayed(delay);
@@ -51,7 +52,7 @@ class RetryInterceptor extends Interceptor {
           );
           return handler.resolve(response);
         } on DioException catch (e) {
-          // If the retry also fails, it will loop back here because 
+          // If the retry also fails, it will loop back here because
           // the retry request also goes through the interceptor.
           // The retryCount prevents infinite loops.
           return super.onError(e, handler);
@@ -66,9 +67,10 @@ class RetryInterceptor extends Interceptor {
 
   bool _shouldRetry(DioException err, RequestOptions options) {
     // Only retry idempotent methods automatically
-    final isIdempotent = ['GET', 'PUT', 'DELETE'].contains(options.method.toUpperCase());
-    
-    // Some callers may explicitly ask for a retry despite being POST 
+    final isIdempotent =
+        ['GET', 'PUT', 'DELETE'].contains(options.method.toUpperCase());
+
+    // Some callers may explicitly ask for a retry despite being POST
     // by passing 'allowRetry' in the extra options.
     final allowRetry = options.extra['allowRetry'] == true;
 

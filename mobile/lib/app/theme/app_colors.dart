@@ -97,7 +97,7 @@ class AppColors {
   // ---------------------------------------------------------------------------
   // RISK & STATUS COLORS (Applies to both modes generally, with slight tweaks)
   // ---------------------------------------------------------------------------
-  
+
   // SAFE (Normal conditions)
   static const Color safe = green500;
   static const Color onSafe = white;

@@ -5,7 +5,7 @@ import 'interceptors/logging_interceptor.dart';
 import 'interceptors/rate_limit_interceptor.dart';
 import 'interceptors/retry_interceptor.dart';
 import 'interceptors/tracing_interceptor.dart';
-import 'token_provider.dart';
+import '../storage/session_manager.dart';
 
 abstract class ApiClient {
   Future<Response> get(
@@ -44,9 +44,9 @@ abstract class ApiClient {
 
 class DioApiClient implements ApiClient {
   late final Dio _dio;
-  final TokenProvider tokenProvider;
+  final SessionManager sessionManager;
 
-  DioApiClient({required this.tokenProvider}) {
+  DioApiClient({required this.sessionManager}) {
     _dio = Dio(BaseOptions(
       baseUrl: '${AppConfig.apiBaseUrl}${AppConfig.apiVersion}',
       connectTimeout: const Duration(milliseconds: AppConfig.connectTimeout),
@@ -60,7 +60,7 @@ class DioApiClient implements ApiClient {
     // Pipeline order matters
     _dio.interceptors.addAll([
       TracingInterceptor(),
-      AuthInterceptor(tokenProvider),
+      AuthInterceptor(sessionManager, _dio),
       RateLimitInterceptor(),
       RetryInterceptor(dio: _dio),
       LoggingInterceptor(),

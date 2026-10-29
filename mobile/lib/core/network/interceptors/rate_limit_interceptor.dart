@@ -16,7 +16,8 @@ class RateLimitInterceptor extends Interceptor {
       }
 
       ApiError? apiError;
-      if (err.response?.data != null && err.response!.data is Map<String, dynamic>) {
+      if (err.response?.data != null &&
+          err.response!.data is Map<String, dynamic>) {
         try {
           apiError = ApiError.fromJson(err.response!.data);
         } catch (_) {}
@@ -37,7 +38,7 @@ class RateLimitInterceptor extends Interceptor {
         ),
       );
     }
-    
+
     super.onError(err, handler);
   }
 }

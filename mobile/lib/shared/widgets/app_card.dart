@@ -22,7 +22,7 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+
     Color? cardColor = color;
     double elevation = theme.cardTheme.elevation ?? 2.0;
 
@@ -41,8 +41,9 @@ class AppCard extends StatelessWidget {
     if (onTap != null || type == AppCardType.interactive) {
       cardContent = InkWell(
         onTap: onTap,
-        borderRadius: theme.cardTheme.shape is RoundedRectangleBorder 
-            ? (theme.cardTheme.shape as RoundedRectangleBorder).borderRadius as BorderRadius?
+        borderRadius: theme.cardTheme.shape is RoundedRectangleBorder
+            ? (theme.cardTheme.shape as RoundedRectangleBorder).borderRadius
+                as BorderRadius?
             : null,
         child: cardContent,
       );

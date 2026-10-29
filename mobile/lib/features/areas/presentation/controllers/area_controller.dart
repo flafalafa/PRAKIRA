@@ -20,7 +20,8 @@ class AreaController extends ChangeNotifier {
   List<AreaModel> _areas = [];
   AreaModel? _activeArea;
 
-  AreaController({required AreaRepository repository}) : _repository = repository {
+  AreaController({required AreaRepository repository})
+      : _repository = repository {
     AppLogger.debug('AREA: Initializing AreaController');
   }
 
@@ -30,17 +31,19 @@ class AreaController extends ChangeNotifier {
   AreaModel? get activeArea => _activeArea;
 
   Future<void> loadAreas({int page = 1, int pageSize = 20}) async {
-    AppLogger.debug('AREA: Loading available areas (page: $page, size: $pageSize)');
+    AppLogger.debug(
+        'AREA: Loading available areas (page: $page, size: $pageSize)');
     _status = AreaStateStatus.loading;
     _error = null;
     notifyListeners();
 
     try {
-      final response = await _repository.getAreas(page: page, pageSize: pageSize);
+      final response =
+          await _repository.getAreas(page: page, pageSize: pageSize);
       _areas = response.data;
-      
+
       AppLogger.debug('AREA: ${_areas.length} areas loaded');
-      
+
       if (_areas.isEmpty) {
         _status = AreaStateStatus.empty;
       } else {
@@ -65,10 +68,12 @@ class AreaController extends ChangeNotifier {
     try {
       final areaId = await _repository.getSelectedAreaId();
       if (areaId != null) {
-        AppLogger.debug('AREA: Found saved area ID: $areaId, fetching details...');
+        AppLogger.debug(
+            'AREA: Found saved area ID: $areaId, fetching details...');
         final response = await _repository.getAreaById(areaId);
         _activeArea = response.data;
-        AppLogger.debug('AREA: Area selection restored successfully: ${_activeArea?.areaName}');
+        AppLogger.debug(
+            'AREA: Area selection restored successfully: ${_activeArea?.areaName}');
         notifyListeners();
       } else {
         AppLogger.debug('AREA: No previously selected area found.');
@@ -90,7 +95,7 @@ class AreaController extends ChangeNotifier {
         (a) => a.areaId == areaId,
         orElse: () => throw Exception('Area not found in loaded list'),
       );
-      
+
       await _repository.saveSelectedAreaId(areaId);
       _activeArea = targetArea;
       AppLogger.debug('AREA: Saving selected area = ${_activeArea?.areaName}');
@@ -102,12 +107,14 @@ class AreaController extends ChangeNotifier {
         final response = await _repository.getAreaById(areaId);
         await _repository.saveSelectedAreaId(areaId);
         _activeArea = response.data;
-        AppLogger.debug('AREA: Saving selected area = ${_activeArea?.areaName}');
+        AppLogger.debug(
+            'AREA: Saving selected area = ${_activeArea?.areaName}');
         notifyListeners();
       } catch (innerE) {
         AppLogger.debug('AREA: Selection Error - $innerE');
         _status = AreaStateStatus.error;
-        _error = UnknownFailure('Failed to select area: $innerE', 'SELECTION_ERROR');
+        _error =
+            UnknownFailure('Failed to select area: $innerE', 'SELECTION_ERROR');
         notifyListeners();
       }
     }

@@ -20,11 +20,15 @@ import '../../features/alerts/data/datasources/alert_remote_datasource.dart';
 import '../../features/alerts/data/repositories/alert_repository.dart';
 
 import '../../features/dashboard/presentation/controllers/dashboard_controller.dart';
+import '../../features/areas/presentation/controllers/area_detail_controller.dart';
+import '../../features/map/presentation/controllers/flood_map_controller.dart';
 
 import '../../features/notifications/domain/services/push_notification_service.dart';
-import '../../features/notifications/data/services/local_push_notification_service.dart';
+import '../../features/notifications/data/services/firebase_push_notification_service.dart';
 import '../../features/notifications/data/datasources/notification_remote_datasource.dart';
+import '../../features/notifications/data/datasources/device_registration_remote_datasource.dart';
 import '../../features/notifications/data/repositories/notification_repository.dart';
+import '../../features/notifications/presentation/controllers/notification_handler.dart';
 
 class ServiceLocator {
   static final ServiceLocator _instance = ServiceLocator._internal();
@@ -53,10 +57,14 @@ class ServiceLocator {
   late final AlertRepository alertRepository;
 
   late final DashboardController dashboardController;
+  late final AreaDetailController areaDetailController;
+  late final FloodMapController floodMapController;
 
   late final PushNotificationService pushNotificationService;
   late final NotificationRemoteDataSource notificationRemoteDataSource;
+  late final DeviceRegistrationRemoteDataSource deviceRegistrationRemoteDataSource;
   late final NotificationRepository notificationRepository;
+  late final NotificationHandler notificationHandler;
 
   Future<void> init() async {
     debugPrint('🔵 DI 1: Starting ServiceLocator');
@@ -84,7 +92,7 @@ class ServiceLocator {
     // ==========================================
 
     apiClient = DioApiClient(
-      tokenProvider: sessionManager,
+      sessionManager: sessionManager,
     );
 
     debugPrint('✅ DI 5: ApiClient created');
@@ -93,7 +101,9 @@ class ServiceLocator {
     // 3. DATA SOURCES
     // ==========================================
 
-    authRemoteDataSource = MockAuthRemoteDataSourceImpl();
+    authRemoteDataSource = AuthRemoteDataSourceImpl(
+      apiClient: apiClient,
+    );
 
     areaRemoteDataSource = AreaRemoteDataSourceImpl(
       apiClient: apiClient,
@@ -110,6 +120,10 @@ class ServiceLocator {
     notificationRemoteDataSource = NotificationRemoteDataSourceImpl(
       apiClient: apiClient,
     );
+    
+    deviceRegistrationRemoteDataSource = DeviceRegistrationRemoteDataSourceImpl(
+      apiClient: apiClient,
+    );
 
     debugPrint('✅ DI 6: DataSources created');
 
@@ -124,8 +138,7 @@ class ServiceLocator {
 
     debugPrint('🔵 DI 7: AuthRepository created');
 
-    areaSelectionStorage =
-        SharedPrefsAreaSelectionStorageImpl();
+    areaSelectionStorage = SharedPrefsAreaSelectionStorageImpl();
 
     debugPrint('🔵 DI 8: AreaSelectionStorage created');
 
@@ -152,14 +165,18 @@ class ServiceLocator {
     // 5. PUSH NOTIFICATION
     // ==========================================
 
-    pushNotificationService =
-        LocalPushNotificationService();
+    pushNotificationService = FirebasePushNotificationService();
 
     debugPrint(
       '🔵 DI 10: Starting PushNotificationService',
     );
 
     await pushNotificationService.initialize();
+
+    notificationHandler = NotificationHandler(
+      pushService: pushNotificationService,
+      deviceRepo: deviceRegistrationRemoteDataSource,
+    );
 
     debugPrint(
       '✅ DI 11: PushNotificationService initialized',
@@ -172,6 +189,7 @@ class ServiceLocator {
     authController = AuthController(
       repository: authRepository,
       sessionManager: sessionManager,
+      notificationHandler: notificationHandler,
     );
 
     debugPrint('✅ DI 12: AuthController created');
@@ -183,11 +201,20 @@ class ServiceLocator {
     debugPrint('✅ DI 13: AreaController created');
 
     dashboardController = DashboardController(
+      areaRepository: areaRepository,
+    );
+
+    areaDetailController = AreaDetailController(
       predictionRepository: predictionRepository,
       alertRepository: alertRepository,
     );
 
-    debugPrint('🎉 DI 14: DashboardController created');
+    floodMapController = FloodMapController(
+      dashboardController: dashboardController,
+    );
+
+    debugPrint(
+        '🎉 DI 14: DashboardController, AreaDetailController & FloodMapController created');
 
     debugPrint(
       '🎉 DI COMPLETED SUCCESSFULLY',

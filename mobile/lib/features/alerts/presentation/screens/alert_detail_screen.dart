@@ -53,7 +53,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Alert Details', style: AppTypography.title),
+        title: Text('Alert Details', style: AppTypography.title),
       ),
       body: _buildBody(),
     );
@@ -63,7 +63,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
     if (_isLoading) {
       return const AppLoading();
     }
-    
+
     if (_errorMessage != null) {
       return AppErrorState(
         title: 'Failed to Load Alert',
@@ -129,7 +129,8 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: AppTypography.label.copyWith(fontWeight: FontWeight.bold)),
+        Text(title,
+            style: AppTypography.label.copyWith(fontWeight: FontWeight.bold)),
         const SizedBox(height: AppSpacing.s8),
         Text(content, style: AppTypography.body),
       ],
@@ -140,16 +141,20 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Explanation', style: AppTypography.title),
+        Text('Explanation', style: AppTypography.title),
         const SizedBox(height: AppSpacing.s12),
         if (explanation.primaryRiskFactors.isNotEmpty) ...[
-          Text('Primary Risk Factors:', style: AppTypography.label.copyWith(fontWeight: FontWeight.bold)),
-          ...explanation.primaryRiskFactors.map((f) => Text('• $f', style: AppTypography.body)),
+          Text('Primary Risk Factors:',
+              style: AppTypography.label.copyWith(fontWeight: FontWeight.bold)),
+          ...explanation.primaryRiskFactors
+              .map((f) => Text('• $f', style: AppTypography.body)),
           const SizedBox(height: AppSpacing.s8),
         ],
         if (explanation.supportingObservations.isNotEmpty) ...[
-          Text('Supporting Observations:', style: AppTypography.label.copyWith(fontWeight: FontWeight.bold)),
-          ...explanation.supportingObservations.map((o) => Text('• $o', style: AppTypography.body)),
+          Text('Supporting Observations:',
+              style: AppTypography.label.copyWith(fontWeight: FontWeight.bold)),
+          ...explanation.supportingObservations
+              .map((o) => Text('• $o', style: AppTypography.body)),
         ]
       ],
     );

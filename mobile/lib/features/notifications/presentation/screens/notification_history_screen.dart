@@ -15,13 +15,14 @@ class NotificationHistoryScreen extends StatefulWidget {
   const NotificationHistoryScreen({super.key, required this.areaId});
 
   @override
-  State<NotificationHistoryScreen> createState() => _NotificationHistoryScreenState();
+  State<NotificationHistoryScreen> createState() =>
+      _NotificationHistoryScreenState();
 }
 
 class _NotificationHistoryScreenState extends State<NotificationHistoryScreen> {
   final _repository = ServiceLocator.instance.notificationRepository;
   final _pushService = ServiceLocator.instance.pushNotificationService;
-  
+
   List<NotificationModel> _notifications = [];
   bool _isLoading = true;
   String? _errorMessage;
@@ -59,10 +60,11 @@ class _NotificationHistoryScreenState extends State<NotificationHistoryScreen> {
         'area_id': widget.areaId,
         'alert_id': 'mock-alert-123',
       };
-      
+
       // Simulate tap
-      (_pushService as LocalPushNotificationService).simulateNotificationTap(mockPayload);
-      
+      (_pushService as LocalPushNotificationService)
+          .simulateNotificationTap(mockPayload);
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Simulated tap on notification')),
       );
@@ -73,7 +75,7 @@ class _NotificationHistoryScreenState extends State<NotificationHistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications', style: AppTypography.title),
+        title: Text('Notifications', style: AppTypography.title),
         actions: [
           IconButton(
             icon: const Icon(Icons.bug_report),
@@ -115,7 +117,8 @@ class _NotificationHistoryScreenState extends State<NotificationHistoryScreen> {
             _getIconForSeverity(notif.severity),
             color: _getColorForSeverity(notif.severity),
           ),
-          title: Text(notif.title, style: AppTypography.label.copyWith(fontWeight: FontWeight.bold)),
+          title: Text(notif.title,
+              style: AppTypography.label.copyWith(fontWeight: FontWeight.bold)),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -132,8 +135,8 @@ class _NotificationHistoryScreenState extends State<NotificationHistoryScreen> {
             // Reusing router logic inline
             if (notif.alertId.isNotEmpty) {
               Navigator.pushNamed(
-                context, 
-                '/alert_detail', 
+                context,
+                '/alert_detail',
                 arguments: notif.alertId,
               );
             }
@@ -145,21 +148,31 @@ class _NotificationHistoryScreenState extends State<NotificationHistoryScreen> {
 
   IconData _getIconForSeverity(String severity) {
     switch (severity.toLowerCase()) {
-      case 'emergency': return Icons.warning_amber_rounded;
-      case 'danger': return Icons.error_outline;
-      case 'warning': return Icons.warning_amber;
-      case 'watch': return Icons.info_outline;
-      default: return Icons.notifications_none;
+      case 'emergency':
+        return Icons.warning_amber_rounded;
+      case 'danger':
+        return Icons.error_outline;
+      case 'warning':
+        return Icons.warning_amber;
+      case 'watch':
+        return Icons.info_outline;
+      default:
+        return Icons.notifications_none;
     }
   }
 
   Color _getColorForSeverity(String severity) {
     switch (severity.toLowerCase()) {
-      case 'emergency': return AppColors.emergency;
-      case 'danger': return AppColors.danger;
-      case 'warning': return AppColors.warning;
-      case 'watch': return AppColors.watch;
-      default: return AppColors.primaryLight;
+      case 'emergency':
+        return AppColors.emergency;
+      case 'danger':
+        return AppColors.danger;
+      case 'warning':
+        return AppColors.warning;
+      case 'watch':
+        return AppColors.watch;
+      default:
+        return AppColors.primaryLight;
     }
   }
 }
