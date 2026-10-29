@@ -2,9 +2,16 @@ fastapi
 uvicorn[standard]
 pydantic
 pydantic-settings
-sqlalchemy
+sqlalchemy[asyncio]
+greenlet
 httpx
 pytz
 aiosqlite
 asyncpg
 alembic
+PyJWT
+passlib
+bcrypt<4.0.0
+firebase-admin
+scikit-learn
+numpy

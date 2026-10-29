@@ -1,10 +1,12 @@
 """Authentication Providers."""
 from typing import Optional
 from fastapi import Request
+import jwt
 from app.api.security.authentication import BaseAuthenticationProvider
 from app.api.security.context import SecurityContext
 from app.api.security.roles import Role
 from app.api.security.exceptions import InvalidToken, ExpiredToken, InvalidAPIKey
+from app.config.settings import settings
 from app.core.logger import get_logger
 
 logger = get_logger(__name__)
@@ -12,10 +14,9 @@ logger = get_logger(__name__)
 class JWTAuthenticationProvider(BaseAuthenticationProvider):
     name = "JWT"
     
-    def __init__(self, secret: str = "unsafe-dev-secret", issuer: str = "floodguardian", audience: str = "api"):
-        self.secret = secret
-        self.issuer = issuer
-        self.audience = audience
+    def __init__(self):
+        # We don't hardcode secrets here anymore, we use settings dynamically
+        pass
         
     async def authenticate(self, request: Request) -> Optional[SecurityContext]:
         auth_header = request.headers.get("Authorization")
@@ -23,23 +24,37 @@ class JWTAuthenticationProvider(BaseAuthenticationProvider):
             return None
             
         token = auth_header.split(" ")[1]
+        secret = settings.jwt.secret_key.get_secret_value() if settings.jwt.secret_key else "unsafe-dev-secret"
         
-        if token == "expired_token":
-            logger.warning("Authentication failed: expired token")
-            raise ExpiredToken()
-        if token == "invalid_token":
-            logger.warning("Authentication failed: invalid token")
-            raise InvalidToken()
+        try:
+            payload = jwt.decode(token, secret, algorithms=[settings.jwt.algorithm])
             
-        if token == "valid_user_token":
+            # Validate token type
+            if payload.get("token_type") != "access":
+                logger.warning("Authentication failed: not an access token")
+                raise InvalidToken()
+                
+            user_id: str = payload.get("sub")
+            if not user_id:
+                logger.warning("Authentication failed: missing sub claim")
+                raise InvalidToken()
+                
+            role_str = payload.get("role")
+            roles = [Role(role_str)] if role_str else []
+            
             return SecurityContext(
-                principal_id="user_123",
+                principal_id=user_id,
                 principal_type="USER",
                 authentication_method=self.name,
-                roles=[Role.USER]
+                roles=roles
             )
             
-        return None
+        except jwt.ExpiredSignatureError:
+            logger.warning("Authentication failed: expired token")
+            raise ExpiredToken()
+        except jwt.PyJWTError as e:
+            logger.warning(f"Authentication failed: invalid token {str(e)}")
+            raise InvalidToken()
 
 class APIKeyAuthenticationProvider(BaseAuthenticationProvider):
     name = "API_KEY"

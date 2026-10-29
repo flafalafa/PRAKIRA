@@ -3,7 +3,7 @@ import json
 import logging
 from functools import lru_cache
 from typing import Any
-from pydantic import BaseModel, Field, SecretStr, field_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.config.environment import EnvironmentType
@@ -64,10 +64,11 @@ class RedisSettings(BaseModel):
     url: str | None = None
     
 class JWTSettings(BaseModel):
-    """JWT configuration placeholders."""
+    """JWT configuration."""
     secret_key: SecretStr | None = None
     algorithm: str = Field(default="HS256")
     access_token_expire_minutes: int = Field(default=30)
+    refresh_token_expire_days: int = Field(default=7)
     
 class NotificationSettings(BaseModel):
     """Notification placeholders."""
@@ -95,6 +96,11 @@ class SecuritySettings(BaseModel):
     permissions_policy: str = Field(default="geolocation=(), microphone=()")
     strict_transport_security: str = Field(default="max-age=31536000; includeSubDomains")
 
+class FirebaseSettings(BaseModel):
+    """Firebase integration settings."""
+    enabled: bool = Field(default=False)
+    credentials_path: str | None = None
+
 class PerformanceSettings(BaseModel):
     """Performance metrics configuration."""
     slow_request_threshold_ms: int = Field(default=1000)
@@ -113,6 +119,16 @@ class FeatureFlags(BaseModel):
 class SchedulerSettings(BaseModel):
     """Configuration for automated background tasks."""
     interval_seconds: int = Field(default=3600)
+
+class SMTPSettings(BaseModel):
+    """Email (SMTP) configuration for verification and password reset."""
+    host: str = Field(default="smtp.gmail.com")
+    port: int = Field(default=587)
+    username: str | None = None
+    password: SecretStr | None = None
+    from_email: str | None = None
+    from_name: str = Field(default="PRAKIRA")
+    enabled: bool = Field(default=False)
 
 
 class Settings(BaseSettings):
@@ -137,8 +153,31 @@ class Settings(BaseSettings):
     storage: StorageSettings = Field(default_factory=StorageSettings)
     security: SecuritySettings = Field(default_factory=SecuritySettings)
     performance: PerformanceSettings = Field(default_factory=PerformanceSettings)
+    firebase: FirebaseSettings = Field(default_factory=FirebaseSettings)
     features: FeatureFlags = Field(default_factory=FeatureFlags)
     scheduler: SchedulerSettings = Field(default_factory=SchedulerSettings)
+    smtp: SMTPSettings = Field(default_factory=SMTPSettings)
+
+    @model_validator(mode="after")
+    def validate_cors_credentials(self) -> "Settings":
+        """
+        Validate that wildcard CORS origin '*' is not used when allow_credentials is True.
+        Since we hardcode allow_credentials=True in cors.py, '*' is always an unsafe origin.
+        """
+        if "*" in self.security.cors_origins:
+            raise ValueError(
+                "Unsafe CORS configuration detected: wildcard origin '*' is strictly prohibited "
+                "because allow_credentials is True. Please configure explicit SECURITY__CORS_ORIGINS."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validate_production_jwt(self) -> "Settings":
+        """Validate that JWT secret is securely set in production."""
+        if self.app.environment == EnvironmentType.PRODUCTION:
+            if not self.jwt.secret_key:
+                raise ValueError("JWT__SECRET_KEY must be set in PRODUCTION environment")
+        return self
 
     def get_safe_config(self) -> dict[str, Any]:
         """Dump configuration safely without exposing secrets."""

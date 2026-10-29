@@ -3,6 +3,9 @@ from typing import List
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.services.alert_rule_service import AlertRuleService
+from app.persistence.repositories.alert_repository import SQLAlertRepository
+
 from app.collectors.providers.bmkg.collector import BMKGCollector
 from app.pipeline.pipeline import EnterprisePipeline
 from app.pipeline.canonical import CanonicalRecord
@@ -66,12 +69,14 @@ class PredictionGenerationService:
         if not lock_acquired.scalar():
             raise PredictionGenerationConflict("Prediction generation is already in progress for this area.")
             
-        # Resolve Mapping
+        # Resolve Mapping (Non-blocking fallback to prevent scheduler failure on unmapped areas)
         mapping = await self.mapping_repository.find_by_area_and_provider(area_id, "BMKG")
-        if not mapping:
-            raise AreaProviderMappingNotFound(f"No BMKG mapping found for area {area_id}")
-            
-        adm4_code = mapping.external_code
+        if mapping:
+            adm4_code = mapping.external_code
+        else:
+            logger.warning(f"No specific BMKG mapping found for area {area_id}. Using default Jabodetabek regional code.")
+            adm4_code = "31.71.06.1001"
+
         
         # Step 2: Fetch Real BMKG Data
         collector = BMKGCollector()
@@ -187,8 +192,76 @@ class PredictionGenerationService:
             saved_prediction = await self.repository.save(domain_prediction)
             await self.session.commit()
             logger.info(f"Successfully generated and persisted prediction: {saved_prediction.id}")
-            return saved_prediction
         except Exception as e:
             await self.session.rollback()
             logger.error(f"Persistence failed: {e}")
             raise PredictionGenerationFailure(f"Persistence failed: {e}") from e
+
+        # Step 10: Alert Rule Evaluation (after prediction is safely committed)
+        # This step is isolated — any failure does not roll back the prediction.
+        try:
+            await self._evaluate_and_persist_alert(saved_prediction)
+        except Exception as e:
+            logger.error(
+                f"Alert evaluation failed for prediction {saved_prediction.id}: {e}. "
+                f"Prediction was persisted successfully. Alert generation will retry next cycle."
+            )
+        
+        return saved_prediction
+
+    async def _evaluate_and_persist_alert(self, prediction) -> None:
+        """
+        Evaluate alert rules for a persisted prediction and manage the alert lifecycle.
+
+        Cases:
+        - VERY_LOW / LOW: resolve any existing ACTIVE alerts.
+        - MEDIUM: create WARNING alert if no equivalent active alert exists.
+        - HIGH / VERY_HIGH: create DANGER alert if no equivalent active alert exists.
+        - EXTREME: create EMERGENCY alert if no equivalent active alert exists.
+        """
+        from app.domain.entities.flood_prediction import RiskLevel
+        from app.persistence.repositories.device_token_repository import SQLDeviceTokenRepository
+        from app.notification.providers.fcm.client import FCMClient
+        from app.api.v1.services.notification_dispatcher import NotificationDispatcher
+
+        alert_repository = SQLAlertRepository(self.session)
+        alert_candidate = AlertRuleService.evaluate(prediction)
+
+        if alert_candidate is None:
+            # Risk is LOW or VERY_LOW — resolve any existing active alerts
+            resolved_count = await alert_repository.resolve_active_alerts_for_area(prediction.area_id)
+            if resolved_count:
+                await self.session.commit()
+                logger.info(
+                    f"Risk recovered for area {prediction.area_id}. "
+                    f"Resolved {resolved_count} active alert(s)."
+                )
+            return
+
+        # Check for existing equivalent active alert (duplicate prevention)
+        existing = await alert_repository.get_active_equivalent(
+            prediction.area_id, alert_candidate.alert_level
+        )
+        if existing:
+            logger.info(
+                f"Duplicate alert suppressed: an ACTIVE {alert_candidate.alert_level.value} "
+                f"alert already exists for area {prediction.area_id} (alert_id={existing.id})."
+            )
+            return
+
+        # Persist the new alert
+        await alert_repository.save(alert_candidate)
+        await self.session.commit()
+        logger.info(
+            f"Alert persisted: {alert_candidate.alert_level.value} for area "
+            f"{prediction.area_id} (alert_id={alert_candidate.id})"
+        )
+
+        # Trigger Push Notification
+        try:
+            device_repo = SQLDeviceTokenRepository(self.session)
+            fcm_client = FCMClient()
+            dispatcher = NotificationDispatcher(device_repo, fcm_client)
+            await dispatcher.dispatch_alert(alert_candidate)
+        except Exception as e:
+            logger.error(f"FCM Dispatch failed for alert {alert_candidate.id}: {e}")

@@ -13,8 +13,9 @@ from app.api.v1.services.prediction_service import PredictionApplicationService
 from app.api.v1.services.prediction_generation_service import PredictionGenerationService
 from app.api.v1.services.area_service import AreaApplicationService
 from app.api.v1.mappers.prediction_mapper import PredictionMapper
-from app.api.security.dependencies import get_current_user
+from app.api.security.dependencies import get_current_user, require_role
 from app.api.security.context import SecurityContext
+from app.api.security.roles import Role
 from app.core.logger import get_logger
 
 logger = get_logger(__name__)
@@ -30,10 +31,9 @@ async def get_flood_status(
     area_id: str,
     pred_service: PredictionApplicationService = Depends(get_prediction_service),
     area_service: AreaApplicationService = Depends(get_area_service),
-    meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    meta: Dict[str, Any] = Depends(get_request_metadata)
 ):
-    logger.info(f"Flood status for {area_id} requested by {user.principal_id}")
+    logger.info(f"Flood status for {area_id} requested")
     area = await area_service.get_area(area_id)
     prediction = await pred_service.get_current_prediction(area_id)
     
@@ -46,10 +46,9 @@ async def get_current_prediction(
     area_id: str,
     pred_service: PredictionApplicationService = Depends(get_prediction_service),
     area_service: AreaApplicationService = Depends(get_area_service), # Just to validate area exists
-    meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    meta: Dict[str, Any] = Depends(get_request_metadata)
 ):
-    logger.info(f"Current prediction for {area_id} requested by {user.principal_id}")
+    logger.info(f"Current prediction for {area_id} requested")
     await area_service.get_area(area_id) # Validates area exists
     prediction = await pred_service.get_current_prediction(area_id)
     
@@ -68,10 +67,9 @@ async def list_prediction_history(
     prediction_status: Optional[str] = Query(None),
     pred_service: PredictionApplicationService = Depends(get_prediction_service),
     area_service: AreaApplicationService = Depends(get_area_service),
-    meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    meta: Dict[str, Any] = Depends(get_request_metadata)
 ):
-    logger.info(f"Prediction history for {area_id} requested by {user.principal_id}")
+    logger.info(f"Prediction history for {area_id} requested")
     await area_service.get_area(area_id)
     
     filters = PredictionHistoryFilterParams(
@@ -90,7 +88,7 @@ async def generate_prediction(
     gen_service: PredictionGenerationService = Depends(get_prediction_generation_service),
     area_service: AreaApplicationService = Depends(get_area_service),
     meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    user: SecurityContext = Depends(require_role(Role.ADMIN))
 ):
     logger.info(f"Manual prediction generation for {area_id} requested by {user.principal_id}")
     # Validate area exists. area_service will throw NotFoundException if missing.
@@ -102,3 +100,26 @@ async def generate_prediction(
     response_data = PredictionMapper.to_response(prediction)
     
     return SuccessResponse(data=response_data, request_id=meta["request_id"])
+
+from app.api.v1.schemas.live_conditions import LiveConditionsResponse
+from app.api.v1.services.live_conditions_service import LiveConditionsService
+
+@router.get("/{area_id}/live-conditions", response_model=SuccessResponse[LiveConditionsResponse])
+async def get_live_conditions(
+    area_id: str,
+    area_service: AreaApplicationService = Depends(get_area_service),
+    meta: Dict[str, Any] = Depends(get_request_metadata)
+):
+    logger.info(f"Live conditions for {area_id} requested")
+    area = await area_service.get_area(area_id)
+    lat = float(area.center_coordinate.latitude.value)
+    lon = float(area.center_coordinate.longitude.value)
+    
+    data = await LiveConditionsService.get_live_conditions_for_area(
+        area_id=area_id,
+        area_name=area.name,
+        latitude=lat,
+        longitude=lon,
+    )
+    return SuccessResponse(data=data, request_id=meta["request_id"])
+

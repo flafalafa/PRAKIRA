@@ -20,6 +20,7 @@ class ErrorCode(str, Enum):
     
     # Auth
     AUTHENTICATION_REQUIRED = "AUTHENTICATION_REQUIRED"
+    INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
     FORBIDDEN = "FORBIDDEN"
     
     # Domain Not Found

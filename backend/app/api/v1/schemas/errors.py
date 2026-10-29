@@ -11,3 +11,14 @@ class ApiError(BaseModel):
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     path: str = ""
     version: str = "v1"
+
+class ErrorDetail(BaseModel):
+    error_code: str
+    message: str
+    details: Optional[Dict[str, Any]] = None
+
+class ErrorResponse(BaseModel):
+    error: ErrorDetail
+    request_id: str
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+

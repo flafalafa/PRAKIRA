@@ -22,3 +22,7 @@ def register_models() -> None:
     from app.persistence.models.area import AreaModel
     from app.persistence.models.area_mapping import AreaProviderMappingModel
     from app.persistence.models.scheduler_state import SchedulerStateModel
+    from app.persistence.models.user import UserModel
+    from app.persistence.models.alert import AlertModel
+    from app.persistence.models.device_token import DeviceTokenModel
+

@@ -13,8 +13,9 @@ from app.api.v1.dependencies import get_request_metadata
 from app.api.v1.dependencies.area import get_area_service
 from app.api.v1.services.area_service import AreaApplicationService
 from app.api.v1.mappers.area_mapper import AreaMapper
-from app.api.security.dependencies import get_current_user
+from app.api.security.dependencies import get_current_user, require_role
 from app.api.security.context import SecurityContext
+from app.api.security.roles import Role
 from app.core.logger import get_logger
 
 logger = get_logger(__name__)
@@ -30,10 +31,9 @@ async def list_areas(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     service: AreaApplicationService = Depends(get_area_service),
-    meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    meta: Dict[str, Any] = Depends(get_request_metadata)
 ):
-    logger.info(f"Listing areas requested by {user.principal_id}")
+    logger.info(f"Listing areas requested")
     filters = AreaFilterParams(
         status=status, active=active, search=search, 
         area_type=area_type, page=page, page_size=page_size
@@ -48,10 +48,9 @@ async def list_areas(
 async def get_area(
     area_id: str,
     service: AreaApplicationService = Depends(get_area_service),
-    meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    meta: Dict[str, Any] = Depends(get_request_metadata)
 ):
-    logger.info(f"Get area {area_id} requested by {user.principal_id}")
+    logger.info(f"Get area {area_id} requested")
     area = await service.get_area(area_id)
     response_data = AreaMapper.to_response(area)
     
@@ -61,10 +60,9 @@ async def get_area(
 async def get_area_location(
     area_id: str,
     service: AreaApplicationService = Depends(get_area_service),
-    meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    meta: Dict[str, Any] = Depends(get_request_metadata)
 ):
-    logger.info(f"Get area location {area_id} requested by {user.principal_id}")
+    logger.info(f"Get area location {area_id} requested")
     area = await service.get_area(area_id)
     
     if not area.center_coordinate:
@@ -82,7 +80,7 @@ async def create_area(
     request: AreaCreateRequest,
     service: AreaApplicationService = Depends(get_area_service),
     meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    user: SecurityContext = Depends(require_role(Role.ADMIN))
 ):
     logger.info(f"Create area requested by {user.principal_id}")
     area = await service.create_area(request)
@@ -94,7 +92,7 @@ async def update_area(
     request: AreaUpdateRequest,
     service: AreaApplicationService = Depends(get_area_service),
     meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    user: SecurityContext = Depends(require_role(Role.ADMIN))
 ):
     logger.info(f"Update area {area_id} requested by {user.principal_id}")
     area = await service.update_area(area_id, request)
@@ -105,7 +103,7 @@ async def activate_area(
     area_id: str,
     service: AreaApplicationService = Depends(get_area_service),
     meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    user: SecurityContext = Depends(require_role(Role.ADMIN))
 ):
     logger.info(f"Activate area {area_id} requested by {user.principal_id}")
     area = await service.activate_area(area_id)
@@ -116,7 +114,7 @@ async def deactivate_area(
     area_id: str,
     service: AreaApplicationService = Depends(get_area_service),
     meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    user: SecurityContext = Depends(require_role(Role.ADMIN))
 ):
     logger.info(f"Deactivate area {area_id} requested by {user.principal_id}")
     area = await service.deactivate_area(area_id)
@@ -127,7 +125,7 @@ async def archive_area(
     area_id: str,
     service: AreaApplicationService = Depends(get_area_service),
     meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    user: SecurityContext = Depends(require_role(Role.ADMIN))
 ):
     logger.info(f"Archive area {area_id} requested by {user.principal_id}")
     area = await service.archive_area(area_id)
@@ -137,10 +135,9 @@ async def archive_area(
 async def list_area_mappings(
     area_id: str,
     service: AreaApplicationService = Depends(get_area_service),
-    meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    meta: Dict[str, Any] = Depends(get_request_metadata)
 ):
-    logger.info(f"List mappings for area {area_id} requested by {user.principal_id}")
+    logger.info(f"List mappings for area {area_id} requested")
     mappings = await service.list_mappings(area_id)
     responses = [
         AreaProviderMappingResponse(
@@ -156,7 +153,7 @@ async def add_area_mapping(
     request: AreaProviderMappingCreateRequest,
     service: AreaApplicationService = Depends(get_area_service),
     meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    user: SecurityContext = Depends(require_role(Role.ADMIN))
 ):
     logger.info(f"Add mapping for area {area_id} requested by {user.principal_id}")
     mapping = await service.add_mapping(area_id, request)

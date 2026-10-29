@@ -13,9 +13,9 @@ import traceback
 logger = get_logger(__name__)
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app, fail_open: bool = True):
+    def __init__(self, app, fail_open: bool = True, strategy=None):
         super().__init__(app)
-        self.strategy = InMemoryTokenBucketLimiter()
+        self.strategy = strategy or InMemoryTokenBucketLimiter()
         self.fail_open = fail_open
         
     async def dispatch(self, request: Request, call_next):

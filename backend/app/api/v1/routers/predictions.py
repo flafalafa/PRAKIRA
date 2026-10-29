@@ -20,10 +20,9 @@ router = APIRouter(prefix="/predictions", tags=["Predictions"])
 async def get_prediction_detail(
     prediction_id: str,
     service: PredictionApplicationService = Depends(get_prediction_service),
-    meta: Dict[str, Any] = Depends(get_request_metadata),
-    user: SecurityContext = Depends(get_current_user)
+    meta: Dict[str, Any] = Depends(get_request_metadata)
 ):
-    logger.info(f"Get prediction {prediction_id} requested by {user.principal_id}")
+    logger.info(f"Get prediction {prediction_id} requested")
     prediction = await service.get_prediction_by_id(prediction_id)
     response_data = PredictionMapper.to_response(prediction)
     

@@ -1,10 +1,10 @@
 """Pagination Schemas."""
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class PaginationMeta(BaseModel):
-    page: int
-    page_size: int
-    total: int
-    total_pages: int
+    page: int = Field(..., ge=1)
+    page_size: int = Field(..., ge=1)
+    total: int = Field(..., ge=0)
+    total_pages: int = Field(..., ge=0)
     has_next: bool
     has_previous: bool
