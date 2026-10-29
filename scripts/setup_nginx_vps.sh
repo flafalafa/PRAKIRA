@@ -66,3 +66,4 @@ echo "Port 80 sekarang meneruskan request ke Backend port 8000."
 echo ""
 echo "🔒 [4/4] Untuk memasang SSL HTTPS otomatis setelah DNS $DOMAIN mengarah ke IP ini:"
 echo "Jalankan: sudo certbot --nginx -d $DOMAIN --non-interactive --agree-tos -m admin@prakira.id --redirect"
+

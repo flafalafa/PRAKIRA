@@ -131,12 +131,17 @@ class RealWeatherService:
             h_code = int(codes[i]) if i < len(codes) else code
             h_cond, h_icon = WMO_CODE_MAP.get(h_code, ("Berawan", "cloudy"))
 
+            # For slot 0 ("Sekarang"), synchronize with current real-time observed conditions
+            item_temp = temp if i == 0 else h_temp
+            item_cond = condition_label if i == 0 else h_cond
+            item_icon = icon_type if i == 0 else h_icon
+
             hourly_items.append(
                 HourlyForecast(
                     time_label="Sekarang" if i == 0 else hour_label,
-                    temperature=h_temp,
-                    condition=h_cond,
-                    icon_type=h_icon,
+                    temperature=item_temp,
+                    condition=item_cond,
+                    icon_type=item_icon,
                     rain_probability=h_prob,
                     rainfall_mm=h_precip,
                 )
