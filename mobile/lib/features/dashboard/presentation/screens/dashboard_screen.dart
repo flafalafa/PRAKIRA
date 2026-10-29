@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../shared/widgets/app_loading.dart';
@@ -184,15 +185,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC), // Ultra-clean subtle gray/blue
-      body: SafeArea(
-        child: Column(
-          children: [
-            const DashboardHeader(),
-            Expanded(
-              child: _buildBody(),
-            ),
-          ],
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
         ),
+        child: _buildBody(),
       ),
     );
   }
@@ -201,14 +199,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     switch (_dashboardController.status) {
       case DashboardStateStatus.initial:
       case DashboardStateStatus.loading:
-        return const AppLoading();
+        return const SafeArea(child: AppLoading());
 
       case DashboardStateStatus.error:
-        return AppErrorState(
-          title: 'Gagal Memuat Dasbor',
-          message: _dashboardController.error?.message ??
-              'Terjadi kendala saat memuat data pantauan.',
-          onRetry: () => _dashboardController.initialize(),
+        return SafeArea(
+          child: AppErrorState(
+            title: 'Gagal Memuat Dasbor',
+            message: _dashboardController.error?.message ??
+                'Terjadi kendala saat memuat data pantauan.',
+            onRetry: () => _dashboardController.initialize(),
+          ),
         );
 
       case DashboardStateStatus.loaded:
@@ -233,6 +233,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
         return RefreshIndicator(
           color: const Color(0xFF2563EB),
+          edgeOffset: MediaQuery.of(context).padding.top,
           onRefresh: () async {
             await _dashboardController.refreshDashboard();
             if (_selectedArea != null) {
@@ -242,13 +243,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: ListView(
             padding: const EdgeInsets.only(bottom: 32.0),
             children: [
-              const SizedBox(height: 6.0),
-
-              // 1. Location Bar — tap to open area selector (GPS is inside the sheet)
-              DribbbleLocationBar(
-                activeAreaName: activeArea.areaName,
-                isGpsActive: _isGpsActive,
-                onChangeArea: _openAreaSelector,
+              // 1. Unified Dynamic Header (Greeting + Time-based Banner + Overlapping Location Card)
+              DashboardHeader(
+                locationBar: DribbbleLocationBar(
+                  activeAreaName: activeArea.areaName,
+                  isGpsActive: _isGpsActive,
+                  onChangeArea: _openAreaSelector,
+                ),
               ),
 
               if (_isLoadingConditions)

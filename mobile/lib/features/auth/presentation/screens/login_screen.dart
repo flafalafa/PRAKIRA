@@ -17,8 +17,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final AuthController _authController = ServiceLocator.instance.authController;
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController(text: 'admin@prakira.id');
+  final TextEditingController _passwordController = TextEditingController(text: 'Password123!');
   bool _obscurePassword = true;
 
   final GoogleSignIn _googleSignIn = GoogleSignIn(
