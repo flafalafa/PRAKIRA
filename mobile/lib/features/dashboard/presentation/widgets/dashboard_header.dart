@@ -44,16 +44,20 @@ class DashboardHeader extends StatelessWidget {
               width: screenWidth,
               height: bannerHeight,
               child: ShaderMask(
-                // Left fade: melts naturally into pure white behind the user greeting
+                // Left fade: extended generously to the right (stops at 0.48 - 0.68)
+                // so long user names (e.g. 20-30 characters) are 100% protected on pure white
+                // and never clash with high-contrast background artwork like the setting sun or buildings.
                 shaderCallback: (rect) {
                   return const LinearGradient(
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                     colors: [
                       Colors.transparent,
+                      Colors.transparent,
+                      Colors.white,
                       Colors.white,
                     ],
-                    stops: [0.0, 0.40],
+                    stops: [0.0, 0.48, 0.68, 1.0],
                   ).createShader(rect);
                 },
                 blendMode: BlendMode.dstIn,
@@ -129,9 +133,9 @@ class DashboardHeader extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
 
-                    // User Name + Waving Hand Emoji
+                    // User Name + Waving Hand Emoji (constrained within the protected white zone)
                     ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: screenWidth * 0.52),
+                      constraints: BoxConstraints(maxWidth: screenWidth * 0.58),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

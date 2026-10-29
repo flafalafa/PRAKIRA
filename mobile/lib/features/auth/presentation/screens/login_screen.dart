@@ -96,14 +96,22 @@ class _LoginScreenState extends State<LoginScreen> {
       String idToken = '';
 
       try {
+        // Clear any stale cached session to ensure clean sign-in
+        try {
+          await _googleSignIn.signOut();
+        } catch (_) {}
+
         googleUser = await _googleSignIn.signIn();
         if (googleUser != null) {
           final googleAuth = await googleUser.authentication;
           idToken = googleAuth.idToken ?? '';
         }
       } catch (_) {
-        // Fallback: coba signIn mandiri tanpa serverClientId jika API error 12500
+        // Fallback: coba signIn mandiri tanpa serverClientId jika API error
         final fallbackSignIn = GoogleSignIn(scopes: ['email']);
+        try {
+          await fallbackSignIn.signOut();
+        } catch (_) {}
         googleUser = await fallbackSignIn.signIn();
       }
 
@@ -119,26 +127,41 @@ class _LoginScreenState extends State<LoginScreen> {
       final errorStr = e.toString();
       if (!mounted) return;
 
-      // Jika di mode debug atau error 12500 (SHA-1 belum dipasang di Firebase Console)
-      if (kDebugMode || errorStr.contains('12500')) {
+      final isNetworkIssue = errorStr.contains('network_error') ||
+          errorStr.contains('g2.d: 7') ||
+          errorStr.contains('SocketException') ||
+          errorStr.contains('timeout');
+      final isConfigIssue = errorStr.contains('12500') ||
+          errorStr.contains('sign_in_failed') ||
+          errorStr.contains('10');
+
+      if (kDebugMode || isConfigIssue || isNetworkIssue) {
         showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: const Row(
+            title: Row(
               children: [
-                Icon(Icons.info_outline, color: Color(0xFF2563EB)),
-                SizedBox(width: 8),
-                Text('Google Sign-In Info', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                Icon(
+                  isNetworkIssue ? Icons.wifi_off_rounded : Icons.info_outline,
+                  color: const Color(0xFF2563EB),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  isNetworkIssue ? 'Koneksi Google Play Terkendala' : 'Google Sign-In Info',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
               ],
             ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Google Sign-In pada Android membutuhkan sertifikat SHA-1 di Firebase Console (proyek prakira-ae04c).',
-                  style: TextStyle(fontSize: 13, height: 1.4),
+                Text(
+                  isNetworkIssue
+                      ? 'Layanan Google Play pada perangkat/emulator tidak dapat menghubungi server autentikasi Google (network_error code 7).'
+                      : 'Google Sign-In pada Android membutuhkan sertifikat SHA-1 di Firebase Console (proyek prakira-ae04c).',
+                  style: const TextStyle(fontSize: 13, height: 1.4),
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -147,7 +170,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 14),
                 const Text(
-                  'Ingin masuk menggunakan akun demo (mode offline) untuk menguji dashboard sekarang?',
+                  'Ingin masuk menggunakan akun Google Demo untuk melanjutkan pengujian dashboard sekarang?',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
               ],
@@ -165,7 +188,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 onPressed: () async {
                   Navigator.pop(ctx);
-                  await _authController.loginAsDemo();
+                  await _authController.ssoLogin(
+                    provider: 'google',
+                    idToken: 'demo-token',
+                    email: 'user.google@prakira.id',
+                    fullName: 'User Demo Google',
+                  );
                 },
                 child: const Text('Lanjut Masuk Demo'),
               ),
