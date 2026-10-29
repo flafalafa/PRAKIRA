@@ -49,11 +49,21 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
             SizedBox(height: 24),
             Text(
-              'Flood Guardian',
+              'PRAKIRA',
               style: TextStyle(
                 color: AppColors.white,
-                fontSize: 28,
+                fontSize: 32,
                 fontWeight: FontWeight.bold,
+                letterSpacing: 2.0,
+              ),
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Sistem Prediksi & Peringatan Dini Banjir',
+              style: TextStyle(
+                color: AppColors.white.withValues(alpha: 0.85),
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
               ),
             ),
             SizedBox(height: 48),
