@@ -8,6 +8,7 @@ class DashboardHeader extends StatelessWidget {
   final Widget? locationBar;
   final Map<String, String>? remoteBannerUrls;
   final bool isRainy;
+  final bool isHeavyRain;
   final VoidCallback? onToggleRain;
 
   const DashboardHeader({
@@ -16,6 +17,7 @@ class DashboardHeader extends StatelessWidget {
     this.locationBar,
     this.remoteBannerUrls,
     this.isRainy = false,
+    this.isHeavyRain = false,
     this.onToggleRain,
   });
 
@@ -36,7 +38,7 @@ class DashboardHeader extends StatelessWidget {
     // Calculated spacer so the unified hero card overlaps ~64dp of the banner bottom
     final spacerHeight = (bannerHeight - 64.0 - (topInset + 14.0 + 50.0)).clamp(90.0, 240.0);
 
-    final assetPath = period.getAssetPath(isRainy: isRainy);
+    final assetPath = period.getAssetPath(isRainy: isRainy, isHeavyRain: isHeavyRain);
 
     return Container(
       width: double.infinity,
@@ -45,62 +47,68 @@ class DashboardHeader extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           // 1. Full-bleed Background Banner Image with ROUNDED BOTTOM CORNERS (Point 1: Master Home)
-          ClipRRect(
-            borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.circular(32.0),
-              bottomRight: Radius.circular(32.0),
-            ),
-            child: SizedBox(
-              width: screenWidth,
-              height: bannerHeight,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  // Base Landscape Banner (Pagi/Siang/Sore/Malam or Rainy Placeholder)
-                  remoteUrl != null && remoteUrl.isNotEmpty
-                      ? Image.network(
-                          remoteUrl,
-                          fit: BoxFit.cover,
-                          alignment: Alignment.center,
-                          errorBuilder: (context, error, stackTrace) => Image.asset(
+          GestureDetector(
+            onTap: onToggleRain,
+            behavior: HitTestBehavior.translucent,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(32.0),
+                bottomRight: Radius.circular(32.0),
+              ),
+              child: SizedBox(
+                width: screenWidth,
+                height: bannerHeight,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Base Landscape Banner (Pagi/Siang/Sore/Malam or Heavy Rain)
+                    remoteUrl != null && remoteUrl.isNotEmpty
+                        ? Image.network(
+                            remoteUrl,
+                            fit: BoxFit.cover,
+                            alignment: Alignment.center,
+                            errorBuilder: (context, error, stackTrace) => Image.asset(
+                              assetPath,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.center,
+                            ),
+                          )
+                        : Image.asset(
                             assetPath,
                             fit: BoxFit.cover,
                             alignment: Alignment.center,
+                            errorBuilder: (context, error, stackTrace) => Container(
+                              color: const Color(0xFF60A5FA),
+                            ),
                           ),
-                        )
-                      : Image.asset(
-                          assetPath,
-                          fit: BoxFit.cover,
-                          alignment: Alignment.center,
-                          errorBuilder: (context, error, stackTrace) => Container(
-                            color: const Color(0xFF60A5FA),
-                          ),
-                        ),
 
-                  // Soft ambient top scrim for text readability on high-contrast skies
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withValues(alpha: isRainy ? 0.38 : 0.22),
-                          Colors.transparent,
-                          Colors.transparent,
-                        ],
-                        stops: const [0.0, 0.35, 1.0],
+                    // Soft ambient top scrim for text readability on high-contrast skies
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(
+                              alpha: isHeavyRain ? 0.42 : (isRainy ? 0.32 : 0.22),
+                            ),
+                            Colors.transparent,
+                            Colors.transparent,
+                          ],
+                          stops: const [0.0, 0.35, 1.0],
+                        ),
                       ),
                     ),
-                  ),
 
-                  // Live GPU Rain Animation Overlay (Active when weather is rainy)
-                  if (isRainy)
-                    RainEffectOverlay(
-                      width: screenWidth,
-                      height: bannerHeight,
-                      dropCount: 55,
-                    ),
-                ],
+                    // Live GPU Rain Animation Overlay (Active when weather is rainy or heavy rain)
+                    if (isRainy)
+                      RainEffectOverlay(
+                        width: screenWidth,
+                        height: bannerHeight,
+                        isHeavyRain: isHeavyRain,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

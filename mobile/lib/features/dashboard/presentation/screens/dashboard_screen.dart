@@ -28,6 +28,13 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
+enum RainSimulationMode {
+  auto,
+  clear,
+  drizzle,
+  heavyRain,
+}
+
 class _DashboardScreenState extends State<DashboardScreen> {
   late final DashboardController _dashboardController;
 
@@ -37,7 +44,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   bool _isGpsActive = false;
   bool _isDetectingGps = false;
-  bool? _forceRainMode;
+  RainSimulationMode _rainSimulationMode = RainSimulationMode.auto;
 
   @override
   void initState() {
@@ -182,6 +189,57 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  void _cycleRainMode() {
+    RainSimulationMode nextMode;
+    String message;
+    IconData icon;
+
+    switch (_rainSimulationMode) {
+      case RainSimulationMode.auto:
+      case RainSimulationMode.clear:
+        nextMode = RainSimulationMode.drizzle;
+        message = 'Simulasi Gerimis (Banner Waktu Standar + Efek Rintik Gerimis)';
+        icon = Icons.grain_rounded;
+        break;
+      case RainSimulationMode.drizzle:
+        nextMode = RainSimulationMode.heavyRain;
+        message = 'Simulasi Hujan Lebat (Banner Badai Khusus + Efek Hujan Deras)';
+        icon = Icons.thunderstorm_rounded;
+        break;
+      case RainSimulationMode.heavyRain:
+        nextMode = RainSimulationMode.clear;
+        message = 'Simulasi Cuaca Cerah (Banner Waktu Standar Tanpa Hujan)';
+        icon = Icons.wb_sunny_rounded;
+        break;
+    }
+
+    setState(() {
+      _rainSimulationMode = nextMode;
+    });
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(icon, color: Colors.white, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        backgroundColor: const Color(0xFF0F172A),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -247,12 +305,46 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // 1. Unified Dynamic Header (Greeting + Time-based Banner with rounded bottom corners + Overlapping Unified Hero Card)
               Builder(
                 builder: (context) {
-                  final liveIsRain = (_liveConditions?.weather.precipitationRateMmH != null &&
-                          _liveConditions!.weather.precipitationRateMmH > 0) ||
-                      (_liveConditions?.weather.condition.toLowerCase().contains('hujan') ?? false) ||
-                      (_liveConditions?.weather.condition.toLowerCase().contains('gerimis') ?? false) ||
-                      (_liveConditions?.weather.iconType.toLowerCase().contains('rain') ?? false);
-                  final isRainy = _forceRainMode ?? liveIsRain;
+                  final weatherCond = _liveConditions?.weather.condition.toLowerCase() ?? '';
+                  final iconType = _liveConditions?.weather.iconType.toLowerCase() ?? '';
+                  final precipRate = _liveConditions?.weather.precipitationRateMmH ?? 0.0;
+
+                  final isLiveHeavyRain = weatherCond.contains('lebat') ||
+                      weatherCond.contains('deras') ||
+                      weatherCond.contains('petir') ||
+                      weatherCond.contains('badai') ||
+                      iconType.contains('heavy') ||
+                      iconType.contains('thunder') ||
+                      precipRate >= 7.5;
+
+                  final isLiveRainy = precipRate > 0 ||
+                      weatherCond.contains('hujan') ||
+                      weatherCond.contains('gerimis') ||
+                      iconType.contains('rain') ||
+                      iconType.contains('drizzle') ||
+                      isLiveHeavyRain;
+
+                  bool isRainy;
+                  bool isHeavyRain;
+
+                  switch (_rainSimulationMode) {
+                    case RainSimulationMode.clear:
+                      isRainy = false;
+                      isHeavyRain = false;
+                      break;
+                    case RainSimulationMode.drizzle:
+                      isRainy = true;
+                      isHeavyRain = false;
+                      break;
+                    case RainSimulationMode.heavyRain:
+                      isRainy = true;
+                      isHeavyRain = true;
+                      break;
+                    case RainSimulationMode.auto:
+                      isHeavyRain = isLiveHeavyRain;
+                      isRainy = isLiveRainy;
+                      break;
+                  }
 
                   final heroCard = MockupHeroFloodCard(
                     activeAreaName: activeArea.areaName,
@@ -295,40 +387,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                   return DashboardHeader(
                     isRainy: isRainy,
+                    isHeavyRain: isHeavyRain,
                     heroCard: heroCard,
-                    onToggleRain: () {
-                      final newRainMode = !isRainy;
-                      setState(() {
-                        _forceRainMode = newRainMode;
-                      });
-                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Row(
-                            children: [
-                              Icon(
-                                newRainMode ? Icons.water_drop_rounded : Icons.wb_sunny_rounded,
-                                color: Colors.white,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  newRainMode
-                                      ? 'Simulasi Hujan Aktif (Banner Hujan & Animasi Rintik Aktif)'
-                                      : 'Simulasi Cuaca Cerah Aktif (Banner Waktu Standar)',
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
-                                ),
-                              ),
-                            ],
-                          ),
-                          duration: const Duration(seconds: 2),
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          backgroundColor: const Color(0xFF0F172A),
-                        ),
-                      );
-                    },
+                    onToggleRain: _cycleRainMode,
                   );
                 },
               ),
@@ -350,6 +411,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 MockupWeatherCard(
                   areaName: activeArea.areaName,
                   weather: _liveConditions!.weather,
+                  onTap: _cycleRainMode,
                 )
               else
                 MockupWeatherCard(
@@ -362,6 +424,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     humidity: 75,
                     windSpeedKmh: 10.0,
                   ),
+                  onTap: _cycleRainMode,
                 ),
 
               // 4. Hourly Weather & Rain Forecast Timeline

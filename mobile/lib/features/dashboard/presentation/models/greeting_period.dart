@@ -81,10 +81,13 @@ enum GreetingPeriod {
     }
   }
 
-  String get assetPath => getAssetPath(isRainy: false);
+  String get assetPath => getAssetPath();
 
-  String getAssetPath({bool isRainy = false}) {
-    if (isRainy) {
+  String getAssetPath({bool isRainy = false, bool isHeavyRain = false}) {
+    // 1. Kondisi Hujan Lebat: Menggunakan 2 image khusus sesuai pembagian waktu
+    // - Pagi & Siang -> Prakira_hujan_pagisiang.jpg
+    // - Sore & Malam -> Prakira_hujan_soremalam.jpg
+    if (isHeavyRain) {
       switch (this) {
         case GreetingPeriod.morning:
         case GreetingPeriod.afternoon:
@@ -95,6 +98,8 @@ enum GreetingPeriod {
       }
     }
 
+    // 2. Kondisi Gerimis (isRainy = true, isHeavyRain = false) atau Cuaca Normal (Cerah):
+    // "jika gerimis pakai banner yang ada sekarang"
     switch (this) {
       case GreetingPeriod.morning:
         return 'assets/images/banners/banner_pagi.jpg';

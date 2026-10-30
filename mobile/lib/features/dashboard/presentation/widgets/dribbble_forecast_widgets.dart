@@ -562,11 +562,13 @@ class MockupHeroFloodCard extends StatelessWidget {
 class MockupWeatherCard extends StatelessWidget {
   final String areaName;
   final CurrentWeatherData weather;
+  final VoidCallback? onTap;
 
   const MockupWeatherCard({
     super.key,
     required this.areaName,
     required this.weather,
+    this.onTap,
   });
 
   @override
@@ -574,7 +576,10 @@ class MockupWeatherCard extends StatelessWidget {
     final rainVal = weather.precipitationRateMmH;
     final rainText = rainVal % 1 == 0 ? '${rainVal.toInt()} mm/jam' : '${rainVal.toStringAsFixed(1)} mm/jam';
 
-    return Container(
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
@@ -708,6 +713,7 @@ class MockupWeatherCard extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }
