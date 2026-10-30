@@ -105,43 +105,46 @@ class DribbbleLocationBar extends StatelessWidget {
 }
 
 // ============================================================================
-// 2. HIGHLIGHT HERO FLOOD WARNING CARD — SIMPLIFIED, STRAIGHT TO THE POINT
+// 2. HIGHLIGHT HERO FLOOD WARNING CARD — UNIFIED WITH LOCATION BAR (MASTER HOME)
 // ============================================================================
 class MockupHeroFloodCard extends StatelessWidget {
   final FloodLikelihoodData floodLikelihood;
   final VoidCallback onEvacuationPressed;
   final VoidCallback? onStationDetail;
+  final String? activeAreaName;
+  final bool isGpsActive;
+  final VoidCallback? onChangeArea;
 
   const MockupHeroFloodCard({
     super.key,
     required this.floodLikelihood,
     required this.onEvacuationPressed,
     this.onStationDetail,
+    this.activeAreaName,
+    this.isGpsActive = false,
+    this.onChangeArea,
   });
 
   @override
   Widget build(BuildContext context) {
     final tier = floodLikelihood.warningTier.toUpperCase();
 
-    Color cardBg;
-    Color cardBorder;
     Color accentColor;
+    Color gradientEndColor;
     String riskTitle;
 
     if (tier == 'BAHAYA') {
-      cardBg = const Color(0xFFFEF2F2);
-      cardBorder = const Color(0xFFFECACA);
       accentColor = const Color(0xFFDC2626);
+      gradientEndColor = const Color(0xFFB91C1C);
       riskTitle = 'Risiko Banjir Tinggi';
     } else if (tier == 'WASPADA') {
-      cardBg = const Color(0xFFFFF7ED);
-      cardBorder = const Color(0xFFFFEDD5);
       accentColor = const Color(0xFFEA580C);
+      gradientEndColor = const Color(0xFFC2410C);
       riskTitle = 'Risiko Banjir Sedang';
     } else {
-      cardBg = const Color(0xFFF0FDF4); // Pastel mint green matching mockup
-      cardBorder = const Color(0xFFDCFCE7);
+      // Solid Vibrant Emerald Green matching master home
       accentColor = const Color(0xFF16A34A);
+      gradientEndColor = const Color(0xFF15803D);
       riskTitle = 'Risiko Banjir Rendah';
     }
 
@@ -157,129 +160,208 @@ class MockupHeroFloodCard extends StatelessWidget {
     final probability = floodLikelihood.floodProbabilityPercent.clamp(0.0, 100.0);
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+      margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 0.0),
       decoration: BoxDecoration(
-        color: cardBg,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(24.0),
-        border: Border.all(color: cardBorder, width: 1.5),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x060F172A),
-            blurRadius: 16,
-            offset: Offset(0, 4),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.07),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(18.0),
+        padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // 1. Top Section: Circular Shield + Text + Donut Risk Gauge
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Circular Shield Icon
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: accentColor,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.verified_user_rounded,
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-
-                // Middle Text: Risk level, headline, prediction text
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        riskTitle,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: accentColor,
-                        ),
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        floodLikelihood.headline,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF0F172A),
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        predictionText,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Donut Chart Progress Ring (15% Tingkat Risiko)
-                Column(
-                  mainAxisSize: MainAxisSize.min,
+            // 1. Location Bar Row (Point 2: Unified inside one single card)
+            if (activeAreaName != null && onChangeArea != null) ...[
+              InkWell(
+                onTap: onChangeArea,
+                borderRadius: BorderRadius.circular(14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    SizedBox(
-                      width: 54,
-                      height: 54,
-                      child: Stack(
-                        alignment: Alignment.center,
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: isGpsActive ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        isGpsActive ? Icons.my_location : Icons.location_on,
+                        color: isGpsActive ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          CircularProgressIndicator(
-                            value: probability / 100.0,
-                            strokeWidth: 5.5,
-                            strokeCap: StrokeCap.round,
-                            backgroundColor: cardBorder,
-                            valueColor: AlwaysStoppedAnimation<Color>(accentColor),
-                          ),
                           Text(
-                            '${probability.toInt()}%',
+                            isGpsActive ? 'LOKASI GPS SAAT INI' : 'WILAYAH TERPILIH',
                             style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w900,
-                              color: accentColor,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: isGpsActive ? const Color(0xFF16A34A) : const Color(0xFF64748B),
+                              letterSpacing: 0.7,
                             ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            activeAreaName!,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                              letterSpacing: -0.2,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Tingkat Risiko',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
-                      ),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 24,
+                      color: Color(0xFF0F172A),
                     ),
                   ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
+              ),
+              const SizedBox(height: 14),
+            ],
 
-            // 2. Middle Row: 3 Sub-Metrics in clean white rounded pill containers
+            // 2. Solid Green Flood Status Hero Block (Point 3: Matching master home)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16.0),
+              decoration: BoxDecoration(
+                color: accentColor,
+                borderRadius: BorderRadius.circular(18.0),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [accentColor, gradientEndColor],
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Circular Shield Icon
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.verified_user_rounded,
+                        color: Colors.white,
+                        size: 26,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+
+                  // Middle Text: Risk level, headline, prediction text in white
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          riskTitle,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white.withValues(alpha: 0.90),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          floodLikelihood.headline,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          predictionText,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Donut Chart Progress Ring (15% Tingkat Risiko) in white
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 52,
+                        height: 52,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            CircularProgressIndicator(
+                              value: probability / 100.0,
+                              strokeWidth: 5.0,
+                              strokeCap: StrokeCap.round,
+                              backgroundColor: Colors.white.withValues(alpha: 0.22),
+                              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                            Text(
+                              '${probability.toInt()}%',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Tingkat Risiko',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // 3. Middle Row: 3 Sub-Metrics in soft rounded pill containers
             Row(
               children: [
-                // 2.1 Debit Air
+                // 3.1 Debit Air
                 Expanded(
                   child: _buildMetricPill(
                     icon: Icons.water_drop_rounded,
@@ -291,7 +373,7 @@ class MockupHeroFloodCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
 
-                // 2.2 Waktu Transit
+                // 3.2 Waktu Transit
                 Expanded(
                   child: _buildMetricPill(
                     icon: Icons.air_rounded,
@@ -303,7 +385,7 @@ class MockupHeroFloodCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
 
-                // 2.3 Hujan 1 Jam
+                // 3.3 Hujan 1 Jam
                 Expanded(
                   child: _buildMetricPill(
                     icon: Icons.cloudy_snowing,
@@ -315,19 +397,19 @@ class MockupHeroFloodCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
 
-            // 3. Bottom Action 1: Status Narration Accordion Card
+            // 4. Bottom Action 1: Status Narration Accordion Card
             InkWell(
               onTap: onStationDetail,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFF1F5F9), width: 1),
                 ),
                 child: Row(
                   children: [
@@ -365,17 +447,17 @@ class MockupHeroFloodCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
 
-            // 4. Bottom Action 2: Panduan Evakuasi Card
+            // 5. Bottom Action 2: Panduan Evakuasi Card
             InkWell(
               onTap: onEvacuationPressed,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFF1F5F9), width: 1),
                 ),
                 child: Row(
                   children: [
@@ -384,12 +466,12 @@ class MockupHeroFloodCard extends StatelessWidget {
                       color: accentColor,
                       size: 20,
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
                         'Panduan evakuasi',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF0F172A),
                         ),
@@ -420,9 +502,9 @@ class MockupHeroFloodCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFF1F5F9), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

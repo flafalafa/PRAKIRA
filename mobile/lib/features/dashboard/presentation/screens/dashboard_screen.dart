@@ -244,7 +244,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: ListView(
             padding: const EdgeInsets.only(bottom: 32.0),
             children: [
-              // 1. Unified Dynamic Header (Greeting + Time-based Banner + Overlapping Location Card)
+              // 1. Unified Dynamic Header (Greeting + Time-based Banner with rounded bottom corners + Overlapping Unified Hero Card)
               Builder(
                 builder: (context) {
                   final liveIsRain = (_liveConditions?.weather.precipitationRateMmH != null &&
@@ -254,8 +254,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       (_liveConditions?.weather.iconType.toLowerCase().contains('rain') ?? false);
                   final isRainy = _forceRainMode ?? liveIsRain;
 
+                  final heroCard = MockupHeroFloodCard(
+                    activeAreaName: activeArea.areaName,
+                    isGpsActive: _isGpsActive,
+                    onChangeArea: _openAreaSelector,
+                    floodLikelihood: _liveConditions?.floodLikelihood ??
+                        const FloodLikelihoodData(
+                          floodProbabilityPercent: 15.0,
+                          warningTier: 'RENDAH',
+                          statusBadge: 'STATUS: NORMAL',
+                          headline: 'Kondisi Aman',
+                          primaryStationName: 'Pos Pantau',
+                          primaryStationWaterLevelCm: 0,
+                          primaryStationTrend: 'STABIL',
+                          summaryText: 'Aliran sungai terpantau normal',
+                          etaText: 'Aman',
+                          estimatedDepthText: '0 cm',
+                          isEvacuationAlert: false,
+                          contributingFactors: ['Aliran sungai terkendali'],
+                          evacuationChecklist: ['Pantau cuaca berkala'],
+                        ),
+                    onEvacuationPressed: () {
+                      if (_liveConditions != null) {
+                        EvacuationInstructionSheet.show(
+                          context,
+                          _liveConditions!.floodLikelihood,
+                        );
+                      }
+                    },
+                    onStationDetail: () {
+                      if (_liveConditions != null) {
+                        StationDetailSheet.show(
+                          context,
+                          floodLikelihood: _liveConditions!.floodLikelihood,
+                          stations: _liveConditions!.waterGateStations,
+                        );
+                      }
+                    },
+                  );
+
                   return DashboardHeader(
                     isRainy: isRainy,
+                    heroCard: heroCard,
                     onToggleRain: () {
                       final newRainMode = !isRainy;
                       setState(() {
@@ -289,11 +329,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       );
                     },
-                    locationBar: DribbbleLocationBar(
-                      activeAreaName: activeArea.areaName,
-                      isGpsActive: _isGpsActive,
-                      onChangeArea: _openAreaSelector,
-                    ),
                   );
                 },
               ),
@@ -308,46 +343,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
 
-              // 2. Highlight Hero Flood Warning Card
-              if (_liveConditions != null)
-                MockupHeroFloodCard(
-                  floodLikelihood: _liveConditions!.floodLikelihood,
-                  onEvacuationPressed: () {
-                    EvacuationInstructionSheet.show(
-                      context,
-                      _liveConditions!.floodLikelihood,
-                    );
-                  },
-                  onStationDetail: () {
-                    StationDetailSheet.show(
-                      context,
-                      floodLikelihood: _liveConditions!.floodLikelihood,
-                      stations: _liveConditions!.waterGateStations,
-                    );
-                  },
-                )
-              else
-                // Loading / default state placeholder
-                MockupHeroFloodCard(
-                  floodLikelihood: const FloodLikelihoodData(
-                    floodProbabilityPercent: 15.0,
-                    warningTier: 'RENDAH',
-                    statusBadge: 'STATUS: NORMAL',
-                    headline: 'Kondisi Aman',
-                    primaryStationName: 'Pos Pantau',
-                    primaryStationWaterLevelCm: 0,
-                    primaryStationTrend: 'STABIL',
-                    summaryText: 'Aliran sungai terpantau normal',
-                    etaText: 'Aman',
-                    estimatedDepthText: '0 cm',
-                    isEvacuationAlert: false,
-                    contributingFactors: ['Aliran sungai terkendali'],
-                    evacuationChecklist: ['Pantau cuaca berkala'],
-                  ),
-                  onEvacuationPressed: () {},
-                ),
+              const SizedBox(height: 12),
 
-              // 3. Weather Card (Exact Mockup Match)
+              // 2. Weather Card (Exact Mockup Match)
               if (_liveConditions != null)
                 MockupWeatherCard(
                   areaName: activeArea.areaName,
