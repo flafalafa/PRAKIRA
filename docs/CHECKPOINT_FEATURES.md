@@ -43,6 +43,8 @@ flowchart LR
 | **4. Greeting Header** | Icon cuaca di depan `Selamat Siang, admin 👋`. | **Icon cuaca dihapus**, icon dadah `👋` dipindah ke samping ucapan waktu (`Selamat Sore 👋,`), nama pengguna di baris bawah (`Admin`) tanpa icon, dengan bayangan teks lembut. |
 | **5. Banner HD Baru** | Banner resolusi rendah lama. | **4 Banner Baru Terintegrasi**: Pagi (Sunrise), Siang (Bright Sky), Sore (Sunset Dusk), Malam (Moon & Stars). |
 | **6. Pemisahan Banner Gerimis vs Hujan Lebat** | Hujan hanya memakai 1 jenis placeholder banner. | **Banner Adaptif Cuaca**: Jika **Gerimis**, banner tetap memakai banner waktu cerah saat ini (`banner_pagi/siang/sore/malam`) + animasi rintik halus. Jika **Hujan Lebat / Badai**, beralih otomatis ke gambar badai khusus: `Prakira_hujan_pagisiang` (Pagi & Siang) dan `Prakira_hujan_soremalam` (Sore & Malam) + animasi hujan lebat berkecepatan tinggi & sapuan angin. |
+| **7. Seleksi Wilayah Berbasis Provinsi/Kota** | Flat list tanpa pengelompokan wilayah. | **Hierarki Wilayah Terstruktur**: Dikelompokkan per provinsi/kota (**Banten** [Pilot Uji Coba], **DKI Jakarta** [11 Wilayah], **Jawa Barat** [Hulu Sungai]). Kawasan **Pondok Kacang Prima (Tangsel)** terintegrasi penuh ke model AI hidrodinamika (debit air, waktu transit, peluang banjir 1 jam). |
+| **8. Deskripsi Resmi PRAKIRA di Profil** | Teks deskripsi umum singkat. | **Pembaruan Narasi Resmi**: Menjelaskan fokus uji coba kawasan Pondok Kacang Prima, kecerdasan buatan (AI) 1 jam ke depan, dan peningkatan kesiapsiagaan warga. |
 
 ---
 
