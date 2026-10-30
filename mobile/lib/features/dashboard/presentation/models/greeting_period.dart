@@ -42,6 +42,19 @@ enum GreetingPeriod {
     }
   }
 
+  String get greetingTitle {
+    switch (this) {
+      case GreetingPeriod.morning:
+        return 'Selamat Pagi';
+      case GreetingPeriod.afternoon:
+        return 'Selamat Siang';
+      case GreetingPeriod.evening:
+        return 'Selamat Sore';
+      case GreetingPeriod.night:
+        return 'Selamat Malam';
+    }
+  }
+
   IconData get icon {
     switch (this) {
       case GreetingPeriod.morning:

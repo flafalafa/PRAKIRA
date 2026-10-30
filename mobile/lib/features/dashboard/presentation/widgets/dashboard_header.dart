@@ -123,23 +123,10 @@ class DashboardHeader extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            isRainy ? Icons.water_drop_rounded : period.icon,
-                            size: 16,
-                            color: isRainy ? const Color(0xFF67E8F9) : period.iconColor,
-                            shadows: const [
-                              Shadow(
-                                color: Color(0x66000000),
-                                blurRadius: 6,
-                                offset: Offset(0, 1),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(width: 6),
                           Text(
-                            period.greetingText,
+                            '${period.greetingTitle} 👋,',
                             style: TextStyle(
-                              fontSize: 14.5,
+                              fontSize: 15,
                               fontWeight: FontWeight.w600,
                               color: Colors.white.withValues(alpha: 0.95),
                               letterSpacing: -0.2,
@@ -158,7 +145,7 @@ class DashboardHeader extends StatelessWidget {
                       ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: screenWidth * 0.80),
                         child: Text(
-                          '$userName 👋',
+                          userName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
