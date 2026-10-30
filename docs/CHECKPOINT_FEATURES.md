@@ -40,6 +40,8 @@ flowchart LR
 | **1. Tanda Merah (Bawah Banner)** | Banner terpotong garis lurus kaku di tepi kiri & kanan layar. | **Sudut bawah banner membulat melengkung ke dalam (`Radius.circular(32)`)**, sehingga transisi ke latar belakang aplikasi tampak sangat halus dan estetik. |
 | **2. Tanda Biru (Kartu Status)** | Lokasi dan Status Banjir terpisah menjadi 2 kartu mengambang yang terputus. | **Menyatu menjadi 1 Kontainer Kartu Putih Utama (`UnifiedHeroFloodCard`)**, di mana bilah lokasi berada di bagian atas dan langsung tersambung mulus dengan status risiko. |
 | **3. Tanda Ungu (Warna Blok Status)** | Menggunakan warna hijau mint pastel pudar. | **Warna Hijau Solid Zamrud / Emerald (`#16A34A` ke `#15803D`)**, dengan seluruh teks ("Kondisi Aman", "Risiko Banjir Rendah", "Aman dalam 1 jam ke depan"), lencana perisai, dan ring donut gauge 15% berwarna putih solid bersih. |
+| **4. Greeting Header** | Icon cuaca di depan `Selamat Siang, admin 👋`. | **Icon cuaca dihapus**, icon dadah `👋` dipindah ke samping ucapan waktu (`Selamat Sore 👋,`), nama pengguna di baris bawah (`Admin`) tanpa icon, dengan bayangan teks lembut. |
+| **5. Banner HD Baru** | Banner resolusi rendah lama. | **4 Banner Baru Terintegrasi**: Pagi (Sunrise), Siang (Bright Sky), Sore (Sunset Dusk), Malam (Moon & Stars) + Variasi Cuaca Hujan. |
 
 ---
 
