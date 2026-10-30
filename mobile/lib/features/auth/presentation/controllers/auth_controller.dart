@@ -253,9 +253,8 @@ class AuthController extends ChangeNotifier {
   }
 
   void forceSessionExpired() {
-    _status = AuthStatus.sessionExpired;
-    _sessionManager.clearSession();
-    notifyListeners();
+    // Persistent session: Auto-logout is disabled as requested.
+    // User stays authenticated until they explicitly tap "Keluar" in Profile.
   }
 
   Future<void> loginAsDemo({

@@ -64,11 +64,11 @@ class RedisSettings(BaseModel):
     url: str | None = None
     
 class JWTSettings(BaseModel):
-    """JWT configuration."""
+    """JWT configuration with persistent long-lived tokens."""
     secret_key: SecretStr | None = None
     algorithm: str = Field(default="HS256")
-    access_token_expire_minutes: int = Field(default=30)
-    refresh_token_expire_days: int = Field(default=7)
+    access_token_expire_minutes: int = Field(default=525600)  # 1 year persistent token
+    refresh_token_expire_days: int = Field(default=365)        # 1 year refresh token
     
 class NotificationSettings(BaseModel):
     """Notification placeholders."""

@@ -38,3 +38,4 @@ prakira-firebase-adminsdk.json
 # Environment-specific Firebase configuration
 google-services.json
 GoogleService-Info.plist
+*.apk

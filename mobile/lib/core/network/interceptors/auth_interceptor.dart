@@ -142,7 +142,9 @@ class AuthInterceptor extends Interceptor {
 
   Future<void> _clearSessionAndReject(
       DioException err, ErrorInterceptorHandler handler) async {
-    await sessionManager.clearSession();
+    // Note: PRAKIRA uses persistent sessions. We DO NOT clear the session
+    // or log out the user on temporary auth or refresh errors.
+    // The user will remain logged in until explicitly tapping "Keluar" in Profile.
     handler.next(err);
 
     for (var req in _queuedRequests) {
@@ -151,7 +153,7 @@ class AuthInterceptor extends Interceptor {
 
       final queueErr = DioException(
         requestOptions: req['options'] as RequestOptions,
-        error: 'Session expired',
+        error: 'Sesi jaringan sementara terhambat',
         type: DioExceptionType.cancel,
       );
 
@@ -159,8 +161,5 @@ class AuthInterceptor extends Interceptor {
       completer.completeError(queueErr);
     }
     _queuedRequests.clear();
-
-    // We notify AuthController indirectly via the UI observing 401 exceptions,
-    // or we could use an event bus. The AuthController handles 401s usually.
   }
 }
