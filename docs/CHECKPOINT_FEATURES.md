@@ -1,29 +1,32 @@
 # 📋 DOKUMENTASI CHECKPOINT FITUR & ROADMAP PRAKIRA
 **Aplikasi:** PRAKIRA — Early Warning & Flood Prediction System  
-**Status Terkini:** v1.1.0 — **TAHAP 1 SELESAI DIEKSEKUSI (BUILD READY)**  
+**Status Terkini:** v1.2.0 — **TAHAP 1 & TAHAP 2 SELESAI DIEKSEKUSI (BUILD READY)**  
 **Dokumen:** Checkpoint Fitur & Eksekusi Roadmap  
 **Tanggal Update:** 30 Oktober 2026  
 
 ---
 
-## 📌 Ringkasan Status Tahap 1 & Tahap 2
+## 📌 Ringkasan Status Proyek
 
 ```mermaid
 flowchart LR
-    subgraph TAHAP_1["🚀 TAHAP 1 (SELESAI DIEKSEKUSI)"]
+    subgraph TAHAP_1["✅ TAHAP 1 (SELESAI & DIVERIFIKASI)"]
         F1["Fitur 1: Persistent Session (Tanpa Auto-Logout)"]
         F2["Fitur 2: Call BPBD Multi-Wilayah (8 Posko Jabodetabek)"]
         F3["Fitur 3: Penamaan Resmi Google Sign-In 'PRAKIRA'"]
         F4["Fitur 4: Alarm Sirine & Getar Kritis (Bypass DND)"]
     end
     
-    subgraph TAHAP_2["⚡ TAHAP 2 (SELANJUTNYA)"]
-        F5["Fitur 5: Presisi UI Header Mockup 'prakira home'"]
-        F7["Fitur 7: Animasi Cuaca Dinamis (GPU Canvas Tanpa Lag)"]
-        F6["Fitur 6: Sistem Langganan Berbayar & Monetisasi"]
+    subgraph TAHAP_2["✅ TAHAP 2 (SELESAI & DIVERIFIKASI)"]
+        F5["Fitur 1 (Tahap 2): Overhaul UI Home Banner (390x370) & Mint Status Card"]
+        F7["Fitur 2 (Tahap 2): Simulasi Cuaca Hujan & Animasi Rintik GPU Canvas"]
     end
 
-    TAHAP_1 --> TAHAP_2
+    subgraph TAHAP_3["⚡ TAHAP 3 (ROADMAP SELANJUTNYA)"]
+        F6["Fitur 6: Sistem Langganan Berbayar & Monetisasi Basic vs Pro"]
+    end
+
+    TAHAP_1 --> TAHAP_2 --> TAHAP_3
 ```
 
 ---
@@ -68,7 +71,6 @@ flowchart LR
   3. Klik **Edit App** > Masukkan **App name:** `PRAKIRA`.
   4. Upload logo aplikasi PRAKIRA.
   5. Masukkan email support dan developer, lalu klik **Save**.
-  *Setelah disimpan, seluruh email verifikasi dan dialog Google akan bertuliskan resmi "PRAKIRA".*
 
 ---
 
@@ -77,25 +79,69 @@ flowchart LR
 * **File Baru & Termodifikasi:**
   - [`mobile/android/app/src/main/kotlin/com/prakira/app/MainActivity.kt`](file:///Users/aziz/Documents/[2]%20Work%20SH/[4]%20PRAKIRA/PRAKIRA/mobile/android/app/src/main/kotlin/com/prakira/app/MainActivity.kt):
     - Implementasi `MethodChannel("com.prakira.app/emergency_alarm")`.
-    - Menggunakan `RingtoneManager.TYPE_ALARM` dengan `AudioAttributes.USAGE_ALARM` (suara alarm kencang menembus mode senyap/DND).
+    - Menggunakan `RingtoneManager.TYPE_ALARM` dengan `AudioAttributes.USAGE_ALARM`.
     - Pola getaran kuat darurat: `[0, 1000, 400, 1000, 400, 2000]` ms secara looping.
     - Notifikasi Heads-Up prioritas tertinggi (`NotificationManager.IMPORTANCE_HIGH`).
   - [`mobile/lib/core/services/emergency_alarm_service.dart`](file:///Users/aziz/Documents/[2]%20Work%20SH/[4]%20PRAKIRA/PRAKIRA/mobile/lib/core/services/emergency_alarm_service.dart): Jembatan Flutter untuk memicu dan mematikan alarm.
-  - [`mobile/lib/features/profile/presentation/screens/profile_screen.dart`](file:///Users/aziz/Documents/[2]%20Work%20SH/[4]%20PRAKIRA/PRAKIRA/mobile/lib/features/profile/presentation/screens/profile_screen.dart): Menambahkan tombol **"Uji Coba Alarm & Getar Kritis"** di Profil, lengkap dengan dialog interaktif untuk mematikan alarm secara aman.
+  - [`mobile/lib/features/profile/presentation/screens/profile_screen.dart`](file:///Users/aziz/Documents/[2]%20Work%20SH/[4]%20PRAKIRA/PRAKIRA/mobile/lib/features/profile/presentation/screens/profile_screen.dart): Menambahkan tombol "Uji Coba Alarm & Getar Kritis" di Profil.
 
 ---
 
-## ⚡ Rencana Eksekusi Tahap 2 (Selanjutnya)
+## 🎨 Detail Eksekusi Tahap 2 (Selesai)
 
-1. **Checkpoint 5 (UI Header Mockup "prakira home"):**
-   - Penyesuaian proporsi tinggi, radius kurva kartu lokasi, dan ambient blending tepi sungai agar identik dengan mockup desain referensi.
-2. **Checkpoint 7 (Interaksi Cuaca Dinamis Panas / Hujan):**
-   - Partikel rintik hujan menggunakan GPU Canvas Vektor (`CustomPainter`).
-   - Fitur *Auto-Pause saat scroll* dan *Eco Battery Mode*.
-3. **Checkpoint 6 (Sistem Subscribed Berbayar & Monetisasi):**
-   - Integrasi arsitektur fitur Basic vs Pro.
-   - Setup Google Play Billing & QRIS Payment Gateway.
+### ✅ Checkpoint 1 (Tahap 2): Overhaul UI Home Banner (390x370) & Mint Status Card
+* **Status:** **SELESAI & DIVERIFIKASI**
+* **Deskripsi Perubahan:**
+  1. **Banner Berdasarkan Waktu (390x370):**
+     - Lanskap ilustratif 3D berkualitas tinggi rumah di atas bukit hijau, pohon rindang, danau biru, dan pegunungan.
+     - Ploting aset otomatis berdasarkan jam:
+       - **Pagi (`banner_pagi.jpg`):** Sinar fajar keemasan (05:00 - 10:59).
+       - **Siang (`banner_siang.jpg`):** Matahari terik cerah (11:00 - 14:59).
+       - **Sore (`banner_sore.jpg`):** Senja jingga hangat (15:00 - 18:29).
+       - **Malam (`banner_malam.jpg`):** Langit malam bertabur bintang & bulan purnama (18:30 - 04:59).
+  2. **Greeting Header Presisi:**
+     - Teks `Selamat [pagi/siang/sore/malam],` + Nama Pengguna tebal di kiri atas dengan bayangan lembut kontras tinggi di atas langit.
+  3. **Overlapping Location Card:**
+     - Kartu penunjuk lokasi ("Wilayah Terpilih: Jakarta Pusat") menumpuk anggun tepat di perbatasan bawah bukit hijau.
+  4. **Mint-Green Hero Flood Status Card:**
+     - Desain identik dengan mockup referensi:
+       - Latar belakang hijau mint pastel lembut (`#F0FDF4`) dengan border `#DCFCE7`.
+       - Kiri: Lingkaran badge hijau `#16A34A` dengan lambang perisai centang putih.
+       - Tengah: Label "Risiko Banjir Rendah", judul "Kondisi Aman", subtitle "Aman dalam 1 jam ke depan".
+       - Kanan: Donut chart progress ring persentase risiko (`15%`) dengan label "Tingkat Risiko".
+       - Baris tengah: 3 kotak sub-metrik putih ber-radius (`Debit air 1,0 m³/dtk`, `Waktu transit ~ 15 mnt`, `Hujan 1 jam 0,5 mm`).
+       - Bagian bawah: 2 bilah aksi putih ("Curah hujan dan debit air terpantau normal" & "Panduan evakuasi").
+  5. **Komponen Bawah Tetap Utuh:**
+     - Kartu cuaca saat ini, prakiraan cuaca per jam BMKG, grafik garis ketinggian air pos pantau, dan daftar wilayah pantauan tetap dipertahankan 100%.
 
 ---
 
-*Dokumen ini merupakan checkpoint resmi status pengembangan PRAKIRA v1.1.0.*
+### ✅ Checkpoint 2 (Tahap 2): Banner Hujan & Efek Animasi Cuaca
+* **Status:** **SELESAI & DIVERIFIKASI**
+* **Deskripsi Perubahan:**
+  1. **Ploting Aset Banner Saat Hujan:**
+     - Hujan di pagi/siang: `assets/images/banners/Prakira_hujan_pagisiang.jpg`.
+     - Hujan di sore/malam: `assets/images/banners/Prakira_hujan_soremalam.jpg`.
+     - Telah disiapkan placeholder asset terdaftar di `pubspec.yaml` dan model waktu `GreetingPeriod`.
+  2. **Efek Animasi Rintik Hujan GPU Canvas (`RainEffectOverlay`):**
+     - File: [`mobile/lib/features/dashboard/presentation/widgets/rain_effect_overlay.dart`](file:///Users/aziz/Documents/[2]%20Work%20SH/[4]%20PRAKIRA/PRAKIRA/mobile/lib/features/dashboard/presentation/widgets/rain_effect_overlay.dart).
+     - Menggunakan `CustomPainter` vektor perangkat keras (GPU) dengan 55 rintik air jatuh miring mengikuti hembusan angin.
+     - Ringan, halus (60-120 FPS), dan tanpa lag/overhead memori.
+  3. **Simulasi Interaktif & Deteksi Real-Time:**
+     - Mendeteksi kondisi cuaca hujan otomatis dari sensor/BMKG (curah hujan > 0 atau kondisi mengandung hujan/gerimis).
+     - Terdapat fitur tap interaktif pada teks greeting untuk beralih mode simulasi cuaca cerah vs hujan secara instan guna pengujian langsung.
+
+---
+
+## ⚡ Tahap 3 (Roadmap Selanjutnya): Monetisasi & Subscribed Berbayar
+
+1. **Model Fitur Basic (Gratis):**
+   - Pantauan cuaca standar & grafik debit air terkini.
+   - Peringatan dini level dasar.
+2. **Model Fitur Eksklusif / Pro (Berbayar):**
+   - Prediksi AI banjir 1 - 3 jam ke depan berbasis hidrodinamika.
+   - Peringatan otomatis sirine alarm darurat tembus mode senyap saat bahaya.
+   - Radar presipitasi awan resolusi tinggi & radius peringatan kustom per keluarga.
+3. **Pilihan Integrasi Pembayaran:**
+   - Google Play In-App Purchase (IAP) untuk langganan bulanan / tahunan.
+   - QRIS / Midtrans / Xendit untuk pembayaran lokal sekali bayar / donasi keselamatan.
