@@ -123,30 +123,26 @@ class MockupHeroFloodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tier = floodLikelihood.warningTier.toUpperCase();
 
-    List<Color> gradientColors;
-    Color iconCircleBg;
-    Color iconCircleColor;
-    IconData topIcon;
+    Color cardBg;
+    Color cardBorder;
+    Color accentColor;
     String riskTitle;
 
     if (tier == 'BAHAYA') {
-      gradientColors = const [Color(0xFFDC2626), Color(0xFFB91C1C)];
-      iconCircleBg = const Color(0xFFFEE2E2);
-      iconCircleColor = const Color(0xFFDC2626);
-      topIcon = Icons.warning_amber_rounded;
-      riskTitle = 'RISIKO BANJIR TINGGI';
+      cardBg = const Color(0xFFFEF2F2);
+      cardBorder = const Color(0xFFFECACA);
+      accentColor = const Color(0xFFDC2626);
+      riskTitle = 'Risiko Banjir Tinggi';
     } else if (tier == 'WASPADA') {
-      gradientColors = const [Color(0xFFEA580C), Color(0xFFC2410C)];
-      iconCircleBg = const Color(0xFFFFEDD5);
-      iconCircleColor = const Color(0xFFC2410C);
-      topIcon = Icons.warning_rounded;
-      riskTitle = 'RISIKO BANJIR SEDANG';
+      cardBg = const Color(0xFFFFF7ED);
+      cardBorder = const Color(0xFFFFEDD5);
+      accentColor = const Color(0xFFEA580C);
+      riskTitle = 'Risiko Banjir Sedang';
     } else {
-      gradientColors = const [Color(0xFF007953), Color(0xFF006745)];
-      iconCircleBg = const Color(0xFFD1FAE5);
-      iconCircleColor = const Color(0xFF007953);
-      topIcon = Icons.verified_user_rounded;
-      riskTitle = 'RISIKO BANJIR RENDAH';
+      cardBg = const Color(0xFFF0FDF4); // Pastel mint green matching mockup
+      cardBorder = const Color(0xFFDCFCE7);
+      accentColor = const Color(0xFF16A34A);
+      riskTitle = 'Risiko Banjir Rendah';
     }
 
     String predictionText;
@@ -158,267 +154,322 @@ class MockupHeroFloodCard extends StatelessWidget {
       predictionText = 'Aman dalam 1 jam ke depan';
     }
 
+    final probability = floodLikelihood.floodProbabilityPercent.clamp(0.0, 100.0);
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: gradientColors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: cardBg,
         borderRadius: BorderRadius.circular(24.0),
-        boxShadow: [
+        border: Border.all(color: cardBorder, width: 1.5),
+        boxShadow: const [
           BoxShadow(
-            color: gradientColors[0].withValues(alpha: 0.35),
+            color: Color(0x060F172A),
             blurRadius: 16,
-            offset: const Offset(0, 6),
+            offset: Offset(0, 4),
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20.0, 20.0, 20.0, 16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. Status Row: Icon + Risk Label + Headline + Probability
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+      child: Padding(
+        padding: const EdgeInsets.all(18.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 1. Top Section: Circular Shield + Text + Donut Risk Gauge
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Circular Shield Icon
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: accentColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.verified_user_rounded,
+                      color: Colors.white,
+                      size: 28,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+
+                // Middle Text: Risk level, headline, prediction text
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: iconCircleBg,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          topIcon,
-                          color: iconCircleColor,
-                          size: 24,
+                      Text(
+                        riskTitle,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: accentColor,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      const SizedBox(height: 1),
+                      Text(
+                        floodLikelihood.headline,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF0F172A),
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        predictionText,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Donut Chart Progress Ring (15% Tingkat Risiko)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 54,
+                      height: 54,
+                      child: Stack(
+                        alignment: Alignment.center,
                         children: [
-                          Text(
-                            riskTitle,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.85),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
-                            ),
+                          CircularProgressIndicator(
+                            value: probability / 100.0,
+                            strokeWidth: 5.5,
+                            strokeCap: StrokeCap.round,
+                            backgroundColor: cardBorder,
+                            valueColor: AlwaysStoppedAnimation<Color>(accentColor),
                           ),
-                          const SizedBox(height: 2),
                           Text(
-                            floodLikelihood.headline,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
+                            '${probability.toInt()}%',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              color: accentColor,
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.20),
-                      borderRadius: BorderRadius.circular(16.0),
                     ),
-                    child: Text(
-                      '${floodLikelihood.floodProbabilityPercent.toInt()}%',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // 2. Prediction Box (simplified — no label, just result)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 14.0),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16.0),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      topIcon,
-                      color: iconCircleColor,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      predictionText,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Tingkat Risiko',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF64748B),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 16),
+              ],
+            ),
+            const SizedBox(height: 16),
 
-              // 3. Telemetry (icons + labels + values)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildTelemetryItem(
-                    icon: Icons.waves,
+            // 2. Middle Row: 3 Sub-Metrics in clean white rounded pill containers
+            Row(
+              children: [
+                // 2.1 Debit Air
+                Expanded(
+                  child: _buildMetricPill(
+                    icon: Icons.water_drop_rounded,
+                    iconColor: const Color(0xFF0284C7),
+                    iconBg: const Color(0xFFE0F2FE),
                     label: 'Debit air',
                     value: '${floodLikelihood.flowVelocityMps.toStringAsFixed(1).replaceAll('.', ',')} m³/dtk',
                   ),
-                  Container(
-                    height: 28,
-                    width: 1,
-                    color: Colors.white.withValues(alpha: 0.25),
-                  ),
-                  _buildTelemetryItem(
-                    icon: Icons.access_time_rounded,
+                ),
+                const SizedBox(width: 8),
+
+                // 2.2 Waktu Transit
+                Expanded(
+                  child: _buildMetricPill(
+                    icon: Icons.air_rounded,
+                    iconColor: const Color(0xFF0891B2),
+                    iconBg: const Color(0xFFE0F7FA),
                     label: 'Waktu transit',
                     value: '~ ${floodLikelihood.transitTimeMinutes} mnt',
                   ),
-                  Container(
-                    height: 28,
-                    width: 1,
-                    color: Colors.white.withValues(alpha: 0.25),
-                  ),
-                  _buildTelemetryItem(
-                    icon: Icons.water_drop,
+                ),
+                const SizedBox(width: 8),
+
+                // 2.3 Hujan 1 Jam
+                Expanded(
+                  child: _buildMetricPill(
+                    icon: Icons.cloudy_snowing,
+                    iconColor: const Color(0xFF2563EB),
+                    iconBg: const Color(0xFFEFF6FF),
                     label: 'Hujan 1 jam',
                     value: '${floodLikelihood.rainfallNext1hMm.toStringAsFixed(1).replaceAll('.', ',')} mm',
                   ),
-                ],
-              ),
-              const SizedBox(height: 14),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
 
-              // 4. Narration — tappable to open station detail bottom sheet
-              InkWell(
-                onTap: onStationDetail,
-                borderRadius: BorderRadius.circular(10),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2.0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          floodLikelihood.prediction1hExplanation.isNotEmpty &&
-                                  (tier == 'BAHAYA' || tier == 'WASPADA')
-                              ? floodLikelihood.prediction1hExplanation
-                              : 'Curah hujan dan debit air terpantau normal.',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.90),
-                            fontSize: 13,
-                            height: 1.35,
-                          ),
+            // 3. Bottom Action 1: Status Narration Accordion Card
+            InkWell(
+              onTap: onStationDetail,
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.bar_chart_rounded,
+                      color: accentColor,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        floodLikelihood.prediction1hExplanation.isNotEmpty &&
+                                (tier == 'BAHAYA' || tier == 'WASPADA')
+                            ? floodLikelihood.prediction1hExplanation
+                            : 'Curah hujan dan debit air terpantau normal',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF0F172A),
+                          letterSpacing: -0.2,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(width: 6),
-                      Icon(
-                        Icons.expand_more_rounded,
-                        color: Colors.white.withValues(alpha: 0.70),
-                        size: 20,
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: Color(0xFF0F172A),
+                      size: 20,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 14),
+            ),
+            const SizedBox(height: 8),
 
-              // 5. Evacuation Guide Button
-              InkWell(
-                onTap: onEvacuationPressed,
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      width: 1,
+            // 4. Bottom Action 2: Panduan Evakuasi Card
+            InkWell(
+              onTap: onEvacuationPressed,
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.article_outlined,
+                      color: accentColor,
+                      size: 20,
                     ),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.article_outlined, color: Colors.white, size: 20),
-                      SizedBox(width: 10),
-                      Text(
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
                         'Panduan evakuasi',
                         style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
+                          color: Color(0xFF0F172A),
                         ),
                       ),
-                      Spacer(),
-                      Icon(Icons.chevron_right, color: Colors.white, size: 20),
-                    ],
-                  ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: accentColor,
+                      size: 22,
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildTelemetryItem({
+  Widget _buildMetricPill({
     required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
     required String label,
     required String value,
   }) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Icon(icon, color: Colors.white.withValues(alpha: 0.85), size: 20),
-        const SizedBox(width: 8),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.75),
-                fontSize: 10.5,
-                fontWeight: FontWeight.w500,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: iconColor, size: 13),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 9.8,
+                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Padding(
+            padding: const EdgeInsets.only(left: 3.0),
+            child: Text(
               value,
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0F172A),
+                letterSpacing: -0.3,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }

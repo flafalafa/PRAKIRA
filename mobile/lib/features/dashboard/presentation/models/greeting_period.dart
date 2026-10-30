@@ -68,16 +68,29 @@ enum GreetingPeriod {
     }
   }
 
-  String get assetPath {
+  String get assetPath => getAssetPath(isRainy: false);
+
+  String getAssetPath({bool isRainy = false}) {
+    if (isRainy) {
+      switch (this) {
+        case GreetingPeriod.morning:
+        case GreetingPeriod.afternoon:
+          return 'assets/images/banners/Prakira_hujan_pagisiang.jpg';
+        case GreetingPeriod.evening:
+        case GreetingPeriod.night:
+          return 'assets/images/banners/Prakira_hujan_soremalam.jpg';
+      }
+    }
+
     switch (this) {
       case GreetingPeriod.morning:
-        return 'assets/images/banners/banner_pagi.png';
+        return 'assets/images/banners/banner_pagi.jpg';
       case GreetingPeriod.afternoon:
-        return 'assets/images/banners/banner_siang.png';
+        return 'assets/images/banners/banner_siang.jpg';
       case GreetingPeriod.evening:
-        return 'assets/images/banners/banner_sore.png';
+        return 'assets/images/banners/banner_sore.jpg';
       case GreetingPeriod.night:
-        return 'assets/images/banners/banner_malam.png';
+        return 'assets/images/banners/banner_malam.jpg';
     }
   }
 

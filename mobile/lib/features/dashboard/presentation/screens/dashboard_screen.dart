@@ -37,6 +37,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   bool _isGpsActive = false;
   bool _isDetectingGps = false;
+  bool? _forceRainMode;
 
   @override
   void initState() {
@@ -244,12 +245,57 @@ class _DashboardScreenState extends State<DashboardScreen> {
             padding: const EdgeInsets.only(bottom: 32.0),
             children: [
               // 1. Unified Dynamic Header (Greeting + Time-based Banner + Overlapping Location Card)
-              DashboardHeader(
-                locationBar: DribbbleLocationBar(
-                  activeAreaName: activeArea.areaName,
-                  isGpsActive: _isGpsActive,
-                  onChangeArea: _openAreaSelector,
-                ),
+              Builder(
+                builder: (context) {
+                  final liveIsRain = (_liveConditions?.weather.precipitationRateMmH != null &&
+                          _liveConditions!.weather.precipitationRateMmH > 0) ||
+                      (_liveConditions?.weather.condition.toLowerCase().contains('hujan') ?? false) ||
+                      (_liveConditions?.weather.condition.toLowerCase().contains('gerimis') ?? false) ||
+                      (_liveConditions?.weather.iconType.toLowerCase().contains('rain') ?? false);
+                  final isRainy = _forceRainMode ?? liveIsRain;
+
+                  return DashboardHeader(
+                    isRainy: isRainy,
+                    onToggleRain: () {
+                      final newRainMode = !isRainy;
+                      setState(() {
+                        _forceRainMode = newRainMode;
+                      });
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Row(
+                            children: [
+                              Icon(
+                                newRainMode ? Icons.water_drop_rounded : Icons.wb_sunny_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  newRainMode
+                                      ? 'Simulasi Hujan Aktif (Banner Hujan & Animasi Rintik Aktif)'
+                                      : 'Simulasi Cuaca Cerah Aktif (Banner Waktu Standar)',
+                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ),
+                          duration: const Duration(seconds: 2),
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          backgroundColor: const Color(0xFF0F172A),
+                        ),
+                      );
+                    },
+                    locationBar: DribbbleLocationBar(
+                      activeAreaName: activeArea.areaName,
+                      isGpsActive: _isGpsActive,
+                      onChangeArea: _openAreaSelector,
+                    ),
+                  );
+                },
               ),
 
               if (_isLoadingConditions)
