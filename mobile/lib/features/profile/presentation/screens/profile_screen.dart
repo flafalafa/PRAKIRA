@@ -346,9 +346,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 20),
 
-          // 2. Section: TENTANG PRAKIRA
+          // 2. Section: TENTANG AKUN & PRAKIRA
           const Text(
-            'TENTANG SISTEM',
+            'TENTANG AKUN & PRAKIRA',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
@@ -429,10 +429,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 14),
                 const Text(
-                  'PRAKIRA adalah platform pemantauan, prediksi banjir 1 jam ke depan, dan peringatan dini cerdas berbasis AI untuk kawasan Jabodetabek.',
+                  'Prakira adalah aplikasi berbasis AI untuk memantau kondisi dan memprediksi potensi banjir hingga satu jam ke depan. Saat ini, Prakira dikembangkan sebagai proyek uji coba di kawasan Pondok Kacang Prima, wilayah yang rentan mengalami banjir saat musim hujan. Prakira bertujuan membantu masyarakat meningkatkan kewaspadaan dan mempersiapkan diri terhadap potensi banjir melalui informasi yang lebih cepat dan relevan.',
                   style: TextStyle(
                     fontSize: 13,
-                    height: 1.5,
+                    height: 1.55,
                     color: Color(0xFF334155),
                   ),
                 ),

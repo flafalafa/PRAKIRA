@@ -20,8 +20,8 @@ class MonitoredAreasCarousel extends StatelessWidget {
   Widget build(BuildContext context) {
     if (areas.isEmpty) return const SizedBox.shrink();
 
-    // Select default 4 priority areas to feature in the carousel
-    final priorityNames = ['bintaro', 'kampung melayu', 'ciledug', 'kelapa gading'];
+    // Select default 4 priority areas to feature in the carousel (including Banten Pilot area)
+    final priorityNames = ['pondok kacang', 'jakarta pusat', 'kampung melayu', 'kelapa gading'];
     final List<AreaModel> featured = [];
 
     // First add active area if available
