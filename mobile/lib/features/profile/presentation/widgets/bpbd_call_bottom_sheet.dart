@@ -253,7 +253,12 @@ class _BpbdCallBottomSheetState extends State<BpbdCallBottomSheet> {
           // BPBD List
           Expanded(
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                4,
+                20,
+                MediaQuery.of(context).padding.bottom + 24,
+              ),
               itemCount: filteredList.length,
               separatorBuilder: (ctx, i) => const SizedBox(height: 12),
               itemBuilder: (ctx, index) {

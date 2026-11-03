@@ -16,10 +16,18 @@ class SessionManager implements TokenProvider {
   /// This should be called during app startup.
   Future<void> initialize() async {
     if (_isInitialized) return;
-    _cachedToken = await _storage.getAccessToken();
-    _cachedUserName = await _storage.getUserName();
-    _cachedUserEmail = await _storage.getUserEmail();
-    _cachedAuthProvider = await _storage.getAuthProvider();
+    try {
+      _cachedToken = await _storage.getAccessToken();
+      _cachedUserName = await _storage.getUserName();
+      _cachedUserEmail = await _storage.getUserEmail();
+      _cachedAuthProvider = await _storage.getAuthProvider();
+    } catch (e) {
+      // Fallback gracefully without throwing so the app boots cleanly
+      _cachedToken = null;
+      _cachedUserName = null;
+      _cachedUserEmail = null;
+      _cachedAuthProvider = null;
+    }
     _isInitialized = true;
   }
 

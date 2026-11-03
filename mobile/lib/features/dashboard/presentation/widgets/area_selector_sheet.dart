@@ -624,7 +624,12 @@ class _AreaSelectorSheetState extends State<AreaSelectorSheet> {
           // Region Groups & Areas List
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+              padding: EdgeInsets.fromLTRB(
+                20.0,
+                8.0,
+                20.0,
+                MediaQuery.of(context).padding.bottom + 24.0,
+              ),
               children: [
                 // 1. REGION: BANTEN (Kawasan Pilot Utama PRAKIRA)
                 if (btnAreas.isNotEmpty)

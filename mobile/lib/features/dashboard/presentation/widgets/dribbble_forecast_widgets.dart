@@ -8,17 +8,49 @@ import '../../../predictions/data/models/live_conditions_model.dart';
 class DribbbleLocationBar extends StatelessWidget {
   final String activeAreaName;
   final bool isGpsActive;
+  final bool isHomeLocation;
   final VoidCallback onChangeArea;
 
   const DribbbleLocationBar({
     super.key,
     required this.activeAreaName,
     this.isGpsActive = false,
+    this.isHomeLocation = false,
     required this.onChangeArea,
   });
 
   @override
   Widget build(BuildContext context) {
+    Color iconBg;
+    Color iconColor;
+    IconData iconData;
+    String modeLabel;
+    Color labelColor;
+    String badgeText;
+
+    if (isGpsActive) {
+      iconBg = const Color(0xFFF0FDF4);
+      iconColor = const Color(0xFF16A34A);
+      iconData = Icons.my_location_rounded;
+      modeLabel = 'LOKASI GPS (TERKUNCI)';
+      labelColor = const Color(0xFF16A34A);
+      badgeText = 'Akurat';
+    } else if (isHomeLocation) {
+      iconBg = const Color(0xFFEFF6FF);
+      iconColor = const Color(0xFF2563EB);
+      iconData = Icons.home_rounded;
+      modeLabel = 'LOKASI RUMAH SAYA';
+      labelColor = const Color(0xFF2563EB);
+      badgeText = 'Rumah';
+    } else {
+      iconBg = const Color(0xFFFEF3C7);
+      iconColor = const Color(0xFFD97706);
+      iconData = Icons.visibility_rounded;
+      modeLabel = 'MEMANTAU WILAYAH';
+      labelColor = const Color(0xFFB45309);
+      badgeText = 'Mode Pantau';
+    }
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 4.0),
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
@@ -48,12 +80,12 @@ class DribbbleLocationBar extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: isGpsActive ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF),
+                color: iconBg,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(
-                isGpsActive ? Icons.my_location : Icons.location_on,
-                color: isGpsActive ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+                iconData,
+                color: iconColor,
                 size: 24,
               ),
             ),
@@ -63,14 +95,34 @@ class DribbbleLocationBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    isGpsActive ? 'LOKASI GPS SAAT INI' : 'WILAYAH TERPILIH',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: isGpsActive ? const Color(0xFF16A34A) : const Color(0xFF64748B),
-                      letterSpacing: 0.8,
-                    ),
+                  Row(
+                    children: [
+                      Text(
+                        modeLabel,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: labelColor,
+                          letterSpacing: 0.7,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                        decoration: BoxDecoration(
+                          color: iconBg,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          badgeText,
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            color: labelColor,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 3),
                   Row(
@@ -113,6 +165,7 @@ class MockupHeroFloodCard extends StatelessWidget {
   final VoidCallback? onStationDetail;
   final String? activeAreaName;
   final bool isGpsActive;
+  final bool isHomeLocation;
   final VoidCallback? onChangeArea;
 
   const MockupHeroFloodCard({
@@ -122,6 +175,7 @@ class MockupHeroFloodCard extends StatelessWidget {
     this.onStationDetail,
     this.activeAreaName,
     this.isGpsActive = false,
+    this.isHomeLocation = false,
     this.onChangeArea,
   });
 
@@ -159,6 +213,36 @@ class MockupHeroFloodCard extends StatelessWidget {
 
     final probability = floodLikelihood.floodProbabilityPercent.clamp(0.0, 100.0);
 
+    Color locIconBg;
+    Color locIconColor;
+    IconData locIconData;
+    String locModeLabel;
+    Color locLabelColor;
+    String locBadgeText;
+
+    if (isGpsActive) {
+      locIconBg = const Color(0xFFF0FDF4);
+      locIconColor = const Color(0xFF16A34A);
+      locIconData = Icons.my_location_rounded;
+      locModeLabel = 'LOKASI GPS (TERKUNCI)';
+      locLabelColor = const Color(0xFF16A34A);
+      locBadgeText = 'Akurat';
+    } else if (isHomeLocation) {
+      locIconBg = const Color(0xFFEFF6FF);
+      locIconColor = const Color(0xFF2563EB);
+      locIconData = Icons.home_rounded;
+      locModeLabel = 'LOKASI RUMAH SAYA';
+      locLabelColor = const Color(0xFF2563EB);
+      locBadgeText = 'Rumah';
+    } else {
+      locIconBg = const Color(0xFFFEF3C7);
+      locIconColor = const Color(0xFFD97706);
+      locIconData = Icons.visibility_rounded;
+      locModeLabel = 'MEMANTAU WILAYAH';
+      locLabelColor = const Color(0xFFB45309);
+      locBadgeText = 'Mode Pantau';
+    }
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 0.0),
       decoration: BoxDecoration(
@@ -195,12 +279,12 @@ class MockupHeroFloodCard extends StatelessWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: isGpsActive ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF),
+                        color: locIconBg,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(
-                        isGpsActive ? Icons.my_location : Icons.location_on,
-                        color: isGpsActive ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+                        locIconData,
+                        color: locIconColor,
                         size: 22,
                       ),
                     ),
@@ -210,14 +294,34 @@ class MockupHeroFloodCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            isGpsActive ? 'LOKASI GPS SAAT INI' : 'WILAYAH TERPILIH',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: isGpsActive ? const Color(0xFF16A34A) : const Color(0xFF64748B),
-                              letterSpacing: 0.7,
-                            ),
+                          Row(
+                            children: [
+                              Text(
+                                locModeLabel,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: locLabelColor,
+                                  letterSpacing: 0.7,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: locIconBg,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  locBadgeText,
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                    color: locLabelColor,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -437,7 +541,7 @@ class MockupHeroFloodCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     const Icon(
-                      Icons.keyboard_arrow_down_rounded,
+                      Icons.chevron_right_rounded,
                       color: Color(0xFF0F172A),
                       size: 20,
                     ),
@@ -477,10 +581,10 @@ class MockupHeroFloodCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Icon(
+                    const Icon(
                       Icons.chevron_right_rounded,
-                      color: accentColor,
-                      size: 22,
+                      color: Color(0xFF0F172A),
+                      size: 20,
                     ),
                   ],
                 ),
@@ -1493,106 +1597,127 @@ class EvacuationInstructionSheet {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
+        final bottomInset = MediaQuery.of(context).padding.bottom;
         return Container(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          padding: EdgeInsets.fromLTRB(24, 16, 24, bottomInset > 0 ? bottomInset + 16 : 28),
           decoration: const BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
+          child: SafeArea(
+            top: false,
+            bottom: true,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(12),
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFCBD5E1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
-                    child: const Icon(Icons.emergency_rounded, color: Color(0xFFEF4444), size: 24),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          data.headline,
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        Text(
-                          data.etaText,
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                        child: const Icon(Icons.emergency_rounded, color: Color(0xFFEF4444), size: 24),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              data.headline,
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                            ),
+                            Text(
+                              data.etaText,
+                              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'FAKTOR PENYEBAB RISIKO',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF64748B), letterSpacing: 0.8),
+                  ),
+                  const SizedBox(height: 8),
+                  ...data.contributingFactors.map(
+                    (f) => Padding(
+                      padding: const EdgeInsets.only(bottom: 6.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('• ', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                          Expanded(
+                            child: Text(f, style: const TextStyle(fontSize: 13, color: Color(0xFF334155))),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'PANDUAN LANGKAH SIAGA / EVAKUASI',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF64748B), letterSpacing: 0.8),
+                  ),
+                  const SizedBox(height: 8),
+                  ...data.evacuationChecklist.map(
+                    (step) => Container(
+                      margin: const EdgeInsets.only(bottom: 8.0),
+                      padding: const EdgeInsets.all(10.0),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.check_circle, size: 16, color: Color(0xFF10B981)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              step,
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0F172A),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: const Text('Tutup Panduan', style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-              const Text(
-                'FAKTOR PENYEBAB RISIKO',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF64748B), letterSpacing: 0.8),
-              ),
-              const SizedBox(height: 8),
-              ...data.contributingFactors.map(
-                (f) => Padding(
-                  padding: const EdgeInsets.only(bottom: 6.0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('• ', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
-                      Expanded(
-                        child: Text(f, style: const TextStyle(fontSize: 13, color: Color(0xFF334155))),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                'PANDUAN LANGKAH SIAGA / EVAKUASI',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF64748B), letterSpacing: 0.8),
-              ),
-              const SizedBox(height: 8),
-              ...data.evacuationChecklist.map(
-                (step) => Container(
-                  margin: const EdgeInsets.only(bottom: 8.0),
-                  padding: const EdgeInsets.all(10.0),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.check_circle, size: 16, color: Color(0xFF10B981)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          step,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         );
       },

@@ -5,6 +5,8 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.MediaPlayer
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.net.Uri
@@ -21,6 +23,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val CHANNEL = "com.prakira.app/emergency_alarm"
     private val EMERGENCY_CHANNEL_ID = "prakira_emergency_alerts"
+    private var mediaPlayer: MediaPlayer? = null
     private var alarmRingtone: Ringtone? = null
     private var vibrator: Vibrator? = null
 
@@ -80,14 +83,14 @@ class MainActivity : FlutterActivity() {
             val channel = NotificationChannel(EMERGENCY_CHANNEL_ID, name, importance).apply {
                 description = descriptionText
                 enableVibration(true)
-                vibrationPattern = longArrayOf(0, 1000, 400, 1000, 400, 2000)
-                val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                vibrationPattern = longArrayOf(0, 600, 150, 600, 150, 1200)
+                
+                val sirenUri = Uri.parse("android.resource://${packageName}/raw/emergency_siren")
                 val audioAttributes = AudioAttributes.Builder()
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .setUsage(AudioAttributes.USAGE_ALARM)
                     .build()
-                setSound(alarmUri, audioAttributes)
+                setSound(sirenUri, audioAttributes)
             }
             val notificationManager: NotificationManager =
                 getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -97,25 +100,56 @@ class MainActivity : FlutterActivity() {
 
     private fun startAlarmAndVibration(title: String, message: String) {
         try {
-            // 1. Play Alarm Tone
-            var alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            if (alarmUri == null) {
-                alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            }
-            if (alarmRingtone == null) {
-                alarmRingtone = RingtoneManager.getRingtone(applicationContext, alarmUri)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    alarmRingtone?.audioAttributes = AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
+            // 1. Force Alarm Stream Volume to 100% for Critical Urgency
+            val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVolume, 0)
+
+            // 2. Play Emergency High-Urgency Wailing Siren
+            try {
+                if (mediaPlayer == null) {
+                    val sirenResId = resources.getIdentifier("emergency_siren", "raw", packageName)
+                    if (sirenResId != 0) {
+                        val afd = resources.openRawResourceFd(sirenResId)
+                        mediaPlayer = MediaPlayer().apply {
+                            setAudioAttributes(
+                                AudioAttributes.Builder()
+                                    .setUsage(AudioAttributes.USAGE_ALARM)
+                                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                    .setFlags(AudioAttributes.FLAG_AUDIBILITY_ENFORCED)
+                                    .build()
+                            )
+                            setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                            afd.close()
+                            isLooping = true
+                            prepare()
+                        }
+                    }
+                }
+                if (mediaPlayer != null && mediaPlayer?.isPlaying == false) {
+                    mediaPlayer?.start()
+                }
+            } catch (mediaEx: Exception) {
+                mediaEx.printStackTrace()
+                // Fallback to RingtoneManager with looping if MediaPlayer fails
+                try {
+                    val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                    if (alarmRingtone == null && alarmUri != null) {
+                        alarmRingtone = RingtoneManager.getRingtone(applicationContext, alarmUri)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            alarmRingtone?.isLooping = true
+                        }
+                    }
+                    if (alarmRingtone?.isPlaying == false) {
+                        alarmRingtone?.play()
+                    }
+                } catch (rEx: Exception) {
+                    rEx.printStackTrace()
                 }
             }
-            if (alarmRingtone?.isPlaying == false) {
-                alarmRingtone?.play()
-            }
 
-            // 2. Heavy Vibration
+            // 3. Urgent Continuous Siren Waveform Vibration
             vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val vibratorManager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
                 vibratorManager.defaultVibrator
@@ -124,16 +158,28 @@ class MainActivity : FlutterActivity() {
                 getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
             }
 
-            val pattern = longArrayOf(0, 1000, 400, 1000, 400, 2000)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Pattern: [delay, pulse, pause, pulse, pause, long_pulse], repeat from index 0 (non-stop)
+            val pattern = longArrayOf(0, 500, 150, 500, 150, 900)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val effect = VibrationEffect.createWaveform(pattern, 0)
-                vibrator?.vibrate(effect)
+                val attributes = android.os.VibrationAttributes.Builder()
+                    .setUsage(android.os.VibrationAttributes.USAGE_ALARM)
+                    .build()
+                vibrator?.vibrate(effect, attributes)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val effect = VibrationEffect.createWaveform(pattern, 0)
+                val audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                @Suppress("DEPRECATION")
+                vibrator?.vibrate(effect, audioAttributes)
             } else {
                 @Suppress("DEPRECATION")
                 vibrator?.vibrate(pattern, 0)
             }
 
-            // 3. Post Notification
+            // 4. Post Notification Heads-Up
             val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val notification = NotificationCompat.Builder(this, EMERGENCY_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_alert)
@@ -152,9 +198,17 @@ class MainActivity : FlutterActivity() {
 
     private fun stopAlarmAndVibration() {
         try {
+            if (mediaPlayer?.isPlaying == true) {
+                mediaPlayer?.stop()
+            }
+            mediaPlayer?.release()
+            mediaPlayer = null
+
             if (alarmRingtone?.isPlaying == true) {
                 alarmRingtone?.stop()
             }
+            alarmRingtone = null
+
             vibrator?.cancel()
             val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.cancel(999)

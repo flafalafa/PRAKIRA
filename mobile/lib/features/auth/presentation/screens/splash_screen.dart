@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../app/router.dart';
 import '../controllers/auth_controller.dart';
@@ -19,18 +20,30 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _checkSession() async {
-    // Add a slight delay for better UX on fast devices
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      // Add a slight delay for smooth visual transition
+      await Future.delayed(const Duration(milliseconds: 1000));
 
-    final authController = ServiceLocator.instance.authController;
-    await authController.restoreSession();
+      final authController = ServiceLocator.instance.authController;
+      await authController.restoreSession().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () {
+          debugPrint('⚠️ SplashScreen: restoreSession timed out, navigating to login');
+        },
+      );
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    if (authController.status == AuthStatus.authenticated) {
-      Navigator.pushReplacementNamed(context, AppRouter.dashboardRoute);
-    } else {
-      Navigator.pushReplacementNamed(context, AppRouter.loginRoute);
+      if (authController.status == AuthStatus.authenticated) {
+        Navigator.pushReplacementNamed(context, AppRouter.dashboardRoute);
+      } else {
+        Navigator.pushReplacementNamed(context, AppRouter.loginRoute);
+      }
+    } catch (e) {
+      debugPrint('⚠️ SplashScreen checkSession caught error: $e. Proceeding to login.');
+      if (mounted) {
+        Navigator.pushReplacementNamed(context, AppRouter.loginRoute);
+      }
     }
   }
 
@@ -90,6 +103,16 @@ class _SplashScreenState extends State<SplashScreen> {
             const SizedBox(height: 48),
             const CircularProgressIndicator(
               valueColor: AlwaysStoppedAnimation<Color>(AppColors.white),
+            ),
+            const SizedBox(height: 28),
+            Text(
+              '${AppConstants.appName} ${AppConstants.appVersion}',
+              style: TextStyle(
+                color: AppColors.white.withValues(alpha: 0.65),
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.5,
+              ),
             ),
           ],
         ),

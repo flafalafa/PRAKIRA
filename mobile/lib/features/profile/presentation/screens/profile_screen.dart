@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../../app/router.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/services/emergency_alarm_service.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../widgets/bpbd_call_bottom_sheet.dart';
+import '../../../areas/presentation/widgets/home_location_onboarding_dialog.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -346,6 +348,110 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 20),
 
+          // 1.5 Section: LOKASI RUMAH & PANTAUAN UTAMA
+          const Text(
+            'LOKASI RUMAH & PANTAUAN UTAMA',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF64748B),
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          FutureBuilder<String?>(
+            future: HomeLocationOnboardingDialog.getHomeAreaName(),
+            builder: (context, snapshot) {
+              final homeName = snapshot.data ?? 'Pondok Kacang Prima (Tangsel)';
+              return InkWell(
+                onTap: () async {
+                  final areas = ServiceLocator.instance.dashboardController.areas;
+                  await HomeLocationOnboardingDialog.promptSetHomeLocation(
+                    context,
+                    availableAreas: areas,
+                    onAreaConfirmed: (area) {
+                      setState(() {});
+                    },
+                  );
+                },
+                borderRadius: BorderRadius.circular(18.0),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18.0),
+                    border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x040F172A),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFDCFCE7),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.home_rounded,
+                          color: Color(0xFF16A34A),
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Lokasi Rumah Saya',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              homeName,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF16A34A),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'Ubah',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF475569),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 20),
+
           // 2. Section: TENTANG AKUN & PRAKIRA
           const Text(
             'TENTANG AKUN & PRAKIRA',
@@ -416,10 +522,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                         Text(
-                          'Versi 1.0.0 (Build 2026.10)',
+                          'Versi ${AppConstants.appVersion} (Build ${AppConstants.appBuild})',
                           style: TextStyle(
                             fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                             color: Color(0xFF64748B),
                           ),
                         ),
@@ -690,6 +796,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 20),
+
+          // 5. INFORMASI VERSIONING DI BAWAH BUTTON KELUAR
+          const Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${AppConstants.appName} ${AppConstants.appVersion}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF64748B),
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                SizedBox(height: 3),
+                Text(
+                  'Build ${AppConstants.appBuild}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF94A3B8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
         ],
       ),
     );

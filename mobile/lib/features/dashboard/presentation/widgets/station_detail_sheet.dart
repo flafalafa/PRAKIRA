@@ -152,7 +152,12 @@ class StationDetailSheet extends StatelessWidget {
           Flexible(
             child: ListView(
               shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(24.0, 4.0, 24.0, 24.0),
+              padding: EdgeInsets.fromLTRB(
+                24.0,
+                4.0,
+                24.0,
+                MediaQuery.of(context).padding.bottom + 24.0,
+              ),
               children: [
                 // Primary Station Card
                 Container(

@@ -7,8 +7,13 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../areas/data/models/area_model.dart';
 import '../../../areas/presentation/screens/area_detail_screen.dart';
+import '../../data/jabodetabek_river_networks.dart';
 import '../controllers/flood_map_controller.dart';
 import '../widgets/area_preview_card.dart';
+import '../widgets/river_detail_sheet.dart';
+import '../widgets/river_map_legend_sheet.dart';
+
+enum RiverFilterMode { all, physicalStation, aiEngineOnly }
 
 class FloodMapScreen extends StatefulWidget {
   final ValueChanged<AreaModel>? onAreaSelected;
@@ -30,6 +35,9 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
 
   List<AreaModel> _filteredSuggestions = [];
   bool _showSuggestions = false;
+  bool _showLegendMiniCard = true;
+  RiverFilterMode _selectedRiverFilter = RiverFilterMode.all;
+  RiverPath? _selectedRiver;
 
   @override
   void initState() {
@@ -108,7 +116,7 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
           subdistrict.contains(q);
     }).toList();
 
-    // Sort by proximity ascending (lokasi terdekat dengan user)
+    // Sort by proximity ascending
     matches.sort((a, b) {
       final distA = _calculateDistanceKm(
           refLat, refLng, a.location!.latitude, a.location!.longitude);
@@ -154,31 +162,64 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
     _mapController.move(center, 11.5);
   }
 
+  void _focusRiver(RiverPath river) {
+    setState(() {
+      _selectedRiver = river;
+    });
+    final midPoint = river.coordinates[river.coordinates.length ~/ 2];
+    _mapController.move(midPoint, 13.0);
+  }
+
+  void _zoomIn() {
+    final currentZoom = _mapController.camera.zoom;
+    _mapController.move(_mapController.camera.center, currentZoom + 1.0);
+  }
+
+  void _zoomOut() {
+    final currentZoom = _mapController.camera.zoom;
+    _mapController.move(_mapController.camera.center, currentZoom - 1.0);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: Text(
-          'Peta Pantauan Banjir Jabodetabek',
-          style: AppTypography.headline.copyWith(fontSize: 18),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFF16A34A),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Text(
+                'LIVE',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Text(
+              'Tinggi Air Sungai & Pos Pantau',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+          ],
         ),
-        backgroundColor: AppColors.white,
+        backgroundColor: Colors.white,
         elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.gray900),
+        scrolledUnderElevation: 0,
+        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
       ),
       body: _buildBody(),
-      floatingActionButton: _controller.status == FloodMapStateStatus.loaded
-          ? Padding(
-              padding: EdgeInsets.only(
-                  bottom: _controller.selectedArea != null ? 190.0 : 0.0),
-              child: FloatingActionButton(
-                backgroundColor: AppColors.blue500,
-                onPressed: _recenterMap,
-                child: const Icon(Icons.my_location, color: AppColors.white),
-              ),
-            )
-          : null,
     );
   }
 
@@ -186,7 +227,7 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
     if (_controller.status == FloodMapStateStatus.loading ||
         _controller.status == FloodMapStateStatus.initial) {
       return const Center(
-        child: CircularProgressIndicator(color: AppColors.blue500),
+        child: CircularProgressIndicator(color: Color(0xFF2563EB)),
       );
     }
 
@@ -198,59 +239,52 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
             const Icon(Icons.error_outline, size: 48, color: AppColors.red500),
             const SizedBox(height: 16),
             Text(
-              _controller.error?.message ?? 'Failed to load map data',
+              _controller.error?.message ?? 'Gagal memuat peta hidrologi',
               style: AppTypography.body,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _controller.initialize,
-              child: const Text('Retry'),
+              child: const Text('Coba Lagi'),
             ),
           ],
         ),
       );
     }
 
-    if (_controller.mappableAreas.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.map_outlined,
-                  size: 64, color: AppColors.gray400),
-              const SizedBox(height: 16),
-              Text(
-                'Map locations are not available yet.',
-                style: AppTypography.headline.copyWith(fontSize: 18),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Area monitoring data is available, but geographic coordinates have not been configured for the monitored areas.',
-                style: AppTypography.body.copyWith(color: AppColors.gray500),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    final allRivers = JabodetabekRiverNetworks.getAllRivers();
+    final physicalCount = allRivers.where((r) => r.hasMonitoringStation).length;
+    final aiCount = allRivers.where((r) => r.isAiEngineOnly).length;
 
-    final refLat = _getUserReferenceLat();
-    final refLng = _getUserReferenceLng();
+    final rivers = allRivers.where((r) {
+      switch (_selectedRiverFilter) {
+        case RiverFilterMode.physicalStation:
+          return r.hasMonitoringStation;
+        case RiverFilterMode.aiEngineOnly:
+          return r.isAiEngineOnly;
+        case RiverFilterMode.all:
+          return true;
+      }
+    }).toList();
+
+    final areas = _controller.mappableAreas;
+    final safeBottom = MediaQuery.of(context).padding.bottom;
 
     return Stack(
       children: [
-        // The Map
+        // 1. Modern Map (CartoDB Positron / Voyager clean vector tiles)
         FlutterMap(
           mapController: _mapController,
           options: MapOptions(
             initialCenter: _controller.getInitialCenter() ??
                 const LatLng(-6.2088, 106.8456), // Jabodetabek Center
-            initialZoom: 11.0,
+            initialZoom: 11.2,
+            minZoom: 9.0,
+            maxZoom: 18.0,
+            onPositionChanged: (_, __) {
+              setState(() {});
+            },
             onTap: (_, __) {
               if (_showSuggestions) {
                 setState(() {
@@ -264,89 +298,168 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
             },
           ),
           children: [
+            // Modern Clean Calm Canvas Map (Esri World Light Gray Base - No Watermark)
             TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              urlTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
               userAgentPackageName: 'id.prakira.mobile',
             ),
-            MarkerLayer(
-              markers: _controller.mappableAreas.map((area) {
-                return _buildMarker(area);
+
+            // 1.1 Glowing Outer River Polylines
+            PolylineLayer(
+              polylines: rivers.map((r) {
+                final isSelected = _selectedRiver?.id == r.id;
+                return Polyline(
+                  points: r.coordinates,
+                  strokeWidth: r.width + (isSelected ? 8.0 : 4.0),
+                  color: isSelected ? const Color(0x662563EB) : r.glowColor,
+                );
               }).toList(),
+            ),
+
+            // 1.2 Core Dynamic River Polylines (ala trafik.live/river)
+            PolylineLayer(
+              polylines: rivers.map((r) {
+                final isSelected = _selectedRiver?.id == r.id;
+                return Polyline(
+                  points: r.coordinates,
+                  strokeWidth: r.width + (isSelected ? 2.5 : 0.0),
+                  color: isSelected ? const Color(0xFF2563EB) : r.color,
+                );
+              }).toList(),
+            ),
+
+            // 1.3 Markers: Rivers (AI & Station Flagged) + Water Gate Stations
+            MarkerLayer(
+              markers: [
+                ...rivers.map((r) => _buildRiverPillMarker(r)),
+                ...areas.map((area) => _buildPillStationMarker(area)),
+              ],
             ),
           ],
         ),
 
-        // Interactive 3-Letter Autocomplete Search Bar
+        // 2. Interactive Search & Autocomplete
         Positioned(
-          top: 14,
-          left: 16,
-          right: 16,
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x180F172A),
-                  blurRadius: 14,
-                  offset: Offset(0, 4),
+          top: 12,
+          left: 14,
+          right: 14,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x180F172A),
+                      blurRadius: 14,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
                 ),
-              ],
-              border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-            ),
-            child: TextField(
-              controller: _searchController,
-              focusNode: _searchFocusNode,
-              onChanged: _onSearchChanged,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF0F172A),
-              ),
-              decoration: InputDecoration(
-                hintText: 'Cari lokasi (cth: cil, ciledug)...',
-                hintStyle: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF94A3B8),
-                ),
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
-                  color: Color(0xFF2563EB),
-                  size: 20,
-                ),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.close_rounded,
-                            size: 18, color: Color(0xFF64748B)),
-                        onPressed: _clearSearch,
-                      )
-                    : Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        margin: const EdgeInsets.only(right: 8, top: 8, bottom: 8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '${_controller.mappableAreas.length} Area',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF2563EB),
+                child: TextField(
+                  controller: _searchController,
+                  focusNode: _searchFocusNode,
+                  onChanged: _onSearchChanged,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A),
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Cari pos atau wilayah (cth: bintaro, manggarai)...',
+                    hintStyle: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF94A3B8),
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      color: Color(0xFF2563EB),
+                      size: 20,
+                    ),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.close_rounded,
+                                size: 18, color: Color(0xFF64748B)),
+                            onPressed: _clearSearch,
+                          )
+                        : Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            margin: const EdgeInsets.only(right: 8, top: 8, bottom: 8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEFF6FF),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '${areas.length} Pos',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF2563EB),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                border: InputBorder.none,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    border: InputBorder.none,
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                ),
               ),
-            ),
+
+              const SizedBox(height: 8),
+
+              // 2.1 Interactive River Filter Chips (Semua / Pos Fisik / Engine AI)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _buildFilterChip(
+                      label: 'Semua Aliran (${allRivers.length})',
+                      isSelected: _selectedRiverFilter == RiverFilterMode.all,
+                      icon: Icons.waves_rounded,
+                      activeColor: const Color(0xFF0F172A),
+                      onTap: () {
+                        setState(() {
+                          _selectedRiverFilter = RiverFilterMode.all;
+                        });
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    _buildFilterChip(
+                      label: 'Pos Fisik ($physicalCount)',
+                      isSelected: _selectedRiverFilter == RiverFilterMode.physicalStation,
+                      icon: Icons.sensors_rounded,
+                      activeColor: const Color(0xFF0284C7),
+                      onTap: () {
+                        setState(() {
+                          _selectedRiverFilter = RiverFilterMode.physicalStation;
+                        });
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    _buildFilterChip(
+                      label: 'Engine AI ($aiCount)',
+                      isSelected: _selectedRiverFilter == RiverFilterMode.aiEngineOnly,
+                      icon: Icons.auto_awesome_rounded,
+                      activeColor: const Color(0xFF6366F1),
+                      onTap: () {
+                        setState(() {
+                          _selectedRiverFilter = RiverFilterMode.aiEngineOnly;
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
 
-        // Suggestions Dropdown (Sorted by Proximity)
+        // Suggestions Dropdown
         if (_showSuggestions)
           Positioned(
             top: 74,
@@ -368,124 +481,180 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Suggestions Header
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 8),
-                      color: const Color(0xFFF8FAFC),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.near_me_rounded,
-                              size: 14, color: Color(0xFF2563EB)),
-                          const SizedBox(width: 6),
-                          Text(
-                            _filteredSuggestions.isNotEmpty
-                                ? 'Lokasi Terdekat (${_filteredSuggestions.length} ditemukan)'
-                                : 'Tidak ada hasil untuk "${_searchController.text}"',
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF475569),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, color: Color(0xFFE2E8F0)),
-
-                    // Suggestions List
-                    if (_filteredSuggestions.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.all(16.0),
-                        child: Text(
-                          'Coba ketik nama kelurahan, kecamatan, atau kota lain di Jabodetabek.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      )
-                    else
-                      Flexible(
-                        child: ListView.separated(
-                          padding: EdgeInsets.zero,
-                          shrinkWrap: true,
-                          itemCount: _filteredSuggestions.length,
-                          separatorBuilder: (context, index) =>
-                              const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                          itemBuilder: (context, index) {
-                            final area = _filteredSuggestions[index];
-                            final distKm = area.location != null
-                                ? _calculateDistanceKm(
-                                    refLat,
-                                    refLng,
-                                    area.location!.latitude,
-                                    area.location!.longitude,
-                                  )
-                                : 0.0;
-
-                            return ListTile(
-                              dense: true,
-                              visualDensity: VisualDensity.compact,
-                              leading: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFEFF6FF),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.location_on,
-                                  size: 16,
-                                  color: Color(0xFF2563EB),
-                                ),
-                              ),
-                              title: Text(
-                                area.areaName,
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0F172A),
-                                ),
-                              ),
-                              subtitle: Text(
-                                '${area.location?.district ?? area.location?.subdistrict ?? 'Wilayah'} • ${area.location?.city ?? 'Jabodetabek'}',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFF64748B),
-                                ),
-                              ),
-                              trailing: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  '${distKm.toStringAsFixed(1)} km',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF334155),
-                                  ),
-                                ),
-                              ),
-                              onTap: () => _selectSuggestion(area),
-                            );
-                          },
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  itemCount: _filteredSuggestions.length,
+                  separatorBuilder: (_, __) =>
+                      const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  itemBuilder: (context, index) {
+                    final area = _filteredSuggestions[index];
+                    return ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.water_drop_rounded,
+                          size: 18, color: Color(0xFF2563EB)),
+                      title: Text(
+                        area.areaName,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
                         ),
                       ),
-                  ],
+                      subtitle: Text(
+                        area.location?.city ?? '',
+                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      ),
+                      onTap: () => _selectSuggestion(area),
+                    );
+                  },
                 ),
               ),
             ),
           ),
 
-        // Selected Area Bottom Card
+        // 3. Floating Map Controls (Right Side: Zoom + / Zoom - / Recenter)
+        Positioned(
+          right: 14,
+          bottom: (_controller.selectedArea != null ? 240 : 80) + safeBottom,
+          child: Column(
+            children: [
+              // Zoom In
+              _buildFloatingControlButton(
+                icon: Icons.add_rounded,
+                tooltip: 'Perbesar Peta',
+                onTap: _zoomIn,
+              ),
+              const SizedBox(height: 8),
+              // Zoom Out
+              _buildFloatingControlButton(
+                icon: Icons.remove_rounded,
+                tooltip: 'Perkecil Peta',
+                onTap: _zoomOut,
+              ),
+              const SizedBox(height: 8),
+              // Recenter
+              _buildFloatingControlButton(
+                icon: Icons.my_location_rounded,
+                tooltip: 'Pusatkan Peta',
+                iconColor: const Color(0xFF2563EB),
+                onTap: _recenterMap,
+              ),
+            ],
+          ),
+        ),
+
+        // 4. Floating Legend Card (Bottom-Left: Ambang Batas Siaga)
+        Positioned(
+          left: 14,
+          bottom: (_controller.selectedArea != null ? 240 : 80) + safeBottom,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_showLegendMiniCard)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xF5FFFFFF),
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x140F172A),
+                        blurRadius: 10,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'Status Siaga Air',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          InkWell(
+                            onTap: () => RiverMapLegendSheet.show(context),
+                            child: const Icon(Icons.info_outline_rounded,
+                                size: 14, color: Color(0xFF2563EB)),
+                          ),
+                          const SizedBox(width: 8),
+                          InkWell(
+                            onTap: () {
+                              setState(() {
+                                _showLegendMiniCard = false;
+                              });
+                            },
+                            child: const Icon(Icons.close_rounded,
+                                size: 14, color: Color(0xFF94A3B8)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      _buildMiniLegendRow(color: const Color(0xFF16A34A), label: 'Normal (Aman)'),
+                      const SizedBox(height: 4),
+                      _buildMiniLegendRow(color: const Color(0xFFD97706), label: 'Siaga 3 (Waspada)'),
+                      const SizedBox(height: 4),
+                      _buildMiniLegendRow(color: const Color(0xFFEA580C), label: 'Siaga 2 (Kritis)'),
+                      const SizedBox(height: 4),
+                      _buildMiniLegendRow(color: const Color(0xFFDC2626), label: 'Siaga 1 (Bahaya)'),
+                    ],
+                  ),
+                ),
+
+              // Button to open full detailed legend
+              Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  onTap: () => RiverMapLegendSheet.show(context),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x0C0F172A),
+                          blurRadius: 6,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.bar_chart_rounded, size: 15, color: Color(0xFF2563EB)),
+                        SizedBox(width: 6),
+                        Text(
+                          'Legenda Siaga',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // 5. Selected Area Preview Card
         if (_controller.selectedArea != null)
           Positioned(
             left: 0,
@@ -518,30 +687,152 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
     );
   }
 
-  Marker _buildMarker(AreaModel area) {
-    Color markerColor;
+  Widget _buildFloatingControlButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+    Color iconColor = const Color(0xFF0F172A),
+  }) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x160F172A),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        icon: Icon(icon, color: iconColor, size: 20),
+        tooltip: tooltip,
+        onPressed: onTap,
+      ),
+    );
+  }
+
+  Widget _buildMiniLegendRow({required Color color, required String label}) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF475569),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Modern Station Pill Marker (ala trafik.live/river)
+  Marker _buildPillStationMarker(AreaModel area) {
+    Color statusColor;
+    String statusLabel;
+
     switch (area.status) {
       case AreaStatus.active:
-        markerColor = AppColors.green500;
+        statusColor = const Color(0xFF16A34A);
+        statusLabel = 'Aman';
         break;
       case AreaStatus.inactive:
-        markerColor = AppColors.gray500;
+        statusColor = const Color(0xFF64748B);
+        statusLabel = 'Offline';
         break;
       case AreaStatus.maintenance:
-        markerColor = AppColors.orange500;
+        statusColor = const Color(0xFFD97706);
+        statusLabel = 'Kalibrasi';
         break;
       default:
-        markerColor = AppColors.gray500;
+        statusColor = const Color(0xFF16A34A);
+        statusLabel = 'Aman';
     }
 
     final isSelected = _controller.selectedArea?.areaId == area.areaId;
-    final size = isSelected ? 48.0 : 36.0;
+    final isPilotPKP = area.areaName.toLowerCase().contains('pondok kacang') ||
+        area.areaName.toLowerCase().contains('pkp');
+
+    if (isPilotPKP) {
+      statusColor = const Color(0xFF16A34A);
+      statusLabel = 'Pilot PKP';
+    }
+
+    // Adaptive Marker Size: Compact dot when zoomed out, rich pill when zoomed in or selected
+    double currentZoom = 11.2;
+    try {
+      currentZoom = _mapController.camera.zoom;
+    } catch (_) {}
+    final bool isZoomedIn = currentZoom >= 12.2;
+
+    if (!isZoomedIn && !isSelected) {
+      return Marker(
+        point: LatLng(area.location!.latitude, area.location!.longitude),
+        width: 26.0,
+        height: 26.0,
+        alignment: Alignment.center,
+        child: GestureDetector(
+          onTap: () {
+            if (_showSuggestions) {
+              setState(() {
+                _showSuggestions = false;
+              });
+              _searchFocusNode.unfocus();
+            }
+            _controller.selectArea(area);
+            _mapController.move(
+              LatLng(area.location!.latitude, area.location!.longitude),
+              13.5,
+            );
+          },
+          child: Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: statusColor, width: 2.2),
+              boxShadow: [
+                BoxShadow(
+                  color: statusColor.withAlpha(80),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Center(
+              child: Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  color: statusColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Marker(
       point: LatLng(area.location!.latitude, area.location!.longitude),
-      width: size,
-      height: size,
-      alignment: Alignment.topCenter,
+      width: isSelected ? 170.0 : 135.0,
+      height: 44.0,
+      alignment: Alignment.center,
       child: GestureDetector(
         onTap: () {
           if (_showSuggestions) {
@@ -552,36 +843,260 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
           }
           _controller.selectArea(area);
         },
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: markerColor,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.white, width: 2),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.black26,
-                    blurRadius: 4,
-                    offset: Offset(0, 2),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected ? const Color(0xFF2563EB) : statusColor,
+              width: isSelected ? 2.0 : 1.4,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: (isSelected ? const Color(0xFF2563EB) : statusColor)
+                    .withAlpha(76),
+                blurRadius: isSelected ? 12 : 6,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Pulse status dot
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: isSelected ? const Color(0xFF38BDF8) : statusColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 5),
+              // Area name and status pill
+              Flexible(
+                child: Text(
+                  area.areaName,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: isSelected ? Colors.white : const Color(0xFF0F172A),
                   ),
-                ],
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
               ),
+              const SizedBox(width: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFF1E293B)
+                      : statusColor.withAlpha(30),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w800,
+                    color: isSelected ? const Color(0xFF38BDF8) : statusColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterChip({
+    required String label,
+    required bool isSelected,
+    required IconData icon,
+    required Color activeColor,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected ? activeColor : Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isSelected ? activeColor : const Color(0xFFCBD5E1),
+              width: 1.2,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0C0F172A),
+                blurRadius: 6,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 13,
+                color: isSelected ? Colors.white : activeColor,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: isSelected ? Colors.white : const Color(0xFF334155),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Marker _buildRiverPillMarker(RiverPath river) {
+    final midPoint = river.coordinates[river.coordinates.length ~/ 2];
+    final isAi = river.isAiEngineOnly;
+    final isSelected = _selectedRiver?.id == river.id;
+
+    final borderColor = isSelected
+        ? const Color(0xFF2563EB)
+        : (isAi ? const Color(0xFF6366F1) : const Color(0xFF0284C7));
+    final bgColor = isSelected ? const Color(0xFF0F172A) : Colors.white;
+
+    // Zoom level check: compact dot if far zoomed out
+    double currentZoom = 11.2;
+    try {
+      currentZoom = _mapController.camera.zoom;
+    } catch (_) {}
+    final bool isZoomedIn = currentZoom >= 11.8;
+
+    if (!isZoomedIn && !isSelected) {
+      return Marker(
+        point: midPoint,
+        width: 24.0,
+        height: 24.0,
+        alignment: Alignment.center,
+        child: GestureDetector(
+          onTap: () {
+            _focusRiver(river);
+            RiverDetailSheet.show(
+              context,
+              river: river,
+              onFocusRiver: () => _focusRiver(river),
+            );
+          },
+          child: Container(
+            width: 20,
+            height: 20,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: borderColor, width: 2.0),
+              boxShadow: [
+                BoxShadow(
+                  color: borderColor.withAlpha(70),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
+              ],
+            ),
+            child: Center(
               child: Icon(
-                Icons.water_drop,
-                color: AppColors.white,
-                size: isSelected ? 24.0 : 16.0,
+                isAi ? Icons.auto_awesome : Icons.water,
+                size: 10,
+                color: borderColor,
               ),
             ),
-            // Map pin tail
-            Container(
-              width: 2,
-              height: 6,
-              color: markerColor,
-            ),
-          ],
+          ),
+        ),
+      );
+    }
+
+    return Marker(
+      point: midPoint,
+      width: isSelected ? 175.0 : 145.0,
+      height: 38.0,
+      alignment: Alignment.center,
+      child: GestureDetector(
+        onTap: () {
+          _focusRiver(river);
+          RiverDetailSheet.show(
+            context,
+            river: river,
+            onFocusRiver: () => _focusRiver(river),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: borderColor, width: isSelected ? 2.0 : 1.3),
+            boxShadow: [
+              BoxShadow(
+                color: borderColor.withAlpha(70),
+                blurRadius: isSelected ? 10 : 5,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isAi ? Icons.auto_awesome_rounded : Icons.water_rounded,
+                size: 13,
+                color: isSelected
+                    ? (isAi ? const Color(0xFFA5B4FC) : const Color(0xFF38BDF8))
+                    : (isAi ? const Color(0xFF6366F1) : const Color(0xFF0284C7)),
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  river.name,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: isSelected ? Colors.white : const Color(0xFF0F172A),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFF1E293B)
+                      : (isAi ? const Color(0xFFEEF2FF) : const Color(0xFFE0F2FE)),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  isAi ? 'AI' : 'POS',
+                  style: TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w900,
+                    color: isSelected
+                        ? (isAi ? const Color(0xFFA5B4FC) : const Color(0xFF38BDF8))
+                        : (isAi ? const Color(0xFF4F46E5) : const Color(0xFF0369A1)),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

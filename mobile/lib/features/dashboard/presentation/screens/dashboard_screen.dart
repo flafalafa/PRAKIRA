@@ -13,6 +13,8 @@ import '../widgets/dribbble_forecast_widgets.dart';
 import '../widgets/area_selector_sheet.dart';
 import '../widgets/monitored_areas_carousel.dart';
 import '../widgets/station_detail_sheet.dart';
+import '../widgets/dashboard_quick_actions.dart';
+import '../../../areas/presentation/widgets/home_location_onboarding_dialog.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({
@@ -28,13 +30,6 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-enum RainSimulationMode {
-  auto,
-  clear,
-  drizzle,
-  heavyRain,
-}
-
 class _DashboardScreenState extends State<DashboardScreen> {
   late final DashboardController _dashboardController;
 
@@ -44,7 +39,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   bool _isGpsActive = false;
   bool _isDetectingGps = false;
-  RainSimulationMode _rainSimulationMode = RainSimulationMode.auto;
+  bool _isHomeLocation = false;
+  String? _savedHomeAreaId;
 
   @override
   void initState() {
@@ -57,14 +53,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     // Auto load data on init
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _savedHomeAreaId = await HomeLocationOnboardingDialog.getHomeAreaId();
       if (_dashboardController.status == DashboardStateStatus.initial) {
         _dashboardController.initialize();
       } else if (_dashboardController.areas.isNotEmpty) {
         if (_selectedArea != null) {
           _selectArea(_selectedArea!);
         } else {
-          _initDefaultArea();
+          await _initDefaultArea();
+        }
+        // First-time home location setup prompt
+        if (mounted) {
+          HomeLocationOnboardingDialog.checkAndPromptFirstLaunch(
+            context,
+            availableAreas: _dashboardController.areas,
+            onAreaConfirmed: (area) => _selectArea(area),
+          );
         }
       }
     });
@@ -85,28 +90,64 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.dispose();
   }
 
-  void _onDashboardStateChanged() {
+  void _onDashboardStateChanged() async {
     if (_selectedArea == null && _dashboardController.areas.isNotEmpty) {
-      _initDefaultArea();
+      await _initDefaultArea();
+      if (mounted) {
+        HomeLocationOnboardingDialog.checkAndPromptFirstLaunch(
+          context,
+          availableAreas: _dashboardController.areas,
+          onAreaConfirmed: (area) => _selectArea(area),
+        );
+      }
     }
-    setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
   }
 
-  void _initDefaultArea() {
-    final bintaro = _dashboardController.areas.firstWhere(
-      (a) => a.areaName.toLowerCase().contains('bintaro'),
+  Future<void> _initDefaultArea() async {
+    _savedHomeAreaId = await HomeLocationOnboardingDialog.getHomeAreaId();
+
+    AreaModel targetArea;
+    if (_savedHomeAreaId != null && _savedHomeAreaId!.isNotEmpty) {
+      targetArea = _dashboardController.areas.firstWhere(
+        (a) => a.areaId == _savedHomeAreaId,
+        orElse: () => _findFallbackArea(),
+      );
+      _isHomeLocation = (targetArea.areaId == _savedHomeAreaId);
+    } else {
+      targetArea = _findFallbackArea();
+      _isHomeLocation = false;
+    }
+
+    _isGpsActive = false;
+    await _selectArea(targetArea);
+  }
+
+  AreaModel _findFallbackArea() {
+    return _dashboardController.areas.firstWhere(
+      (a) =>
+          a.areaName.toLowerCase().contains('pondok kacang') ||
+          a.areaName.toLowerCase().contains('tangerang selatan') ||
+          a.areaName.toLowerCase().contains('bintaro'),
       orElse: () => _dashboardController.areas.firstWhere(
         (a) => a.status == AreaStatus.active,
         orElse: () => _dashboardController.areas.first,
       ),
     );
-    _selectArea(bintaro);
   }
 
   Future<void> _selectArea(AreaModel area) async {
+    _savedHomeAreaId ??= await HomeLocationOnboardingDialog.getHomeAreaId();
+    final isHome = (_savedHomeAreaId != null &&
+        _savedHomeAreaId!.isNotEmpty &&
+        area.areaId == _savedHomeAreaId);
+
     setState(() {
       _selectedArea = area;
       _isLoadingConditions = true;
+      _isHomeLocation = isHome;
     });
 
     widget.onAreaSelected?.call(area);
@@ -149,7 +190,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
 
     if (result.nearestArea != null) {
-      _selectArea(result.nearestArea!);
+      await _selectArea(result.nearestArea!);
+
+      if (mounted) {
+        setState(() {
+          _isGpsActive = true;
+        });
+      }
+
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -186,57 +235,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _selectArea(area);
       },
       onUseGps: _handleActivateGps,
-    );
-  }
-
-  void _cycleRainMode() {
-    RainSimulationMode nextMode;
-    String message;
-    IconData icon;
-
-    switch (_rainSimulationMode) {
-      case RainSimulationMode.auto:
-      case RainSimulationMode.clear:
-        nextMode = RainSimulationMode.drizzle;
-        message = 'Simulasi Gerimis (Banner Waktu Standar + Efek Rintik Gerimis)';
-        icon = Icons.grain_rounded;
-        break;
-      case RainSimulationMode.drizzle:
-        nextMode = RainSimulationMode.heavyRain;
-        message = 'Simulasi Hujan Lebat (Banner Badai Khusus + Efek Hujan Deras)';
-        icon = Icons.thunderstorm_rounded;
-        break;
-      case RainSimulationMode.heavyRain:
-        nextMode = RainSimulationMode.clear;
-        message = 'Simulasi Cuaca Cerah (Banner Waktu Standar Tanpa Hujan)';
-        icon = Icons.wb_sunny_rounded;
-        break;
-    }
-
-    setState(() {
-      _rainSimulationMode = nextMode;
-    });
-
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(icon, color: Colors.white, size: 20),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        backgroundColor: const Color(0xFF0F172A),
-      ),
     );
   }
 
@@ -324,31 +322,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       iconType.contains('drizzle') ||
                       isLiveHeavyRain;
 
-                  bool isRainy;
-                  bool isHeavyRain;
-
-                  switch (_rainSimulationMode) {
-                    case RainSimulationMode.clear:
-                      isRainy = false;
-                      isHeavyRain = false;
-                      break;
-                    case RainSimulationMode.drizzle:
-                      isRainy = true;
-                      isHeavyRain = false;
-                      break;
-                    case RainSimulationMode.heavyRain:
-                      isRainy = true;
-                      isHeavyRain = true;
-                      break;
-                    case RainSimulationMode.auto:
-                      isHeavyRain = isLiveHeavyRain;
-                      isRainy = isLiveRainy;
-                      break;
-                  }
+                  final isHeavyRain = isLiveHeavyRain;
+                  final isRainy = isLiveRainy;
 
                   final heroCard = MockupHeroFloodCard(
                     activeAreaName: activeArea.areaName,
                     isGpsActive: _isGpsActive,
+                    isHomeLocation: _isHomeLocation,
                     onChangeArea: _openAreaSelector,
                     floodLikelihood: _liveConditions?.floodLikelihood ??
                         const FloodLikelihoodData(
@@ -389,7 +369,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     isRainy: isRainy,
                     isHeavyRain: isHeavyRain,
                     heroCard: heroCard,
-                    onToggleRain: _cycleRainMode,
                   );
                 },
               ),
@@ -404,14 +383,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
 
-              const SizedBox(height: 12),
+              // 1.5 Quick Actions Row (Kualitas Udara, Info Gempa, Badai & Petir)
+              const DashboardQuickActions(),
+
+              const SizedBox(height: 6),
 
               // 2. Weather Card (Exact Mockup Match)
               if (_liveConditions != null)
                 MockupWeatherCard(
                   areaName: activeArea.areaName,
                   weather: _liveConditions!.weather,
-                  onTap: _cycleRainMode,
                 )
               else
                 MockupWeatherCard(
@@ -424,7 +405,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     humidity: 75,
                     windSpeedKmh: 10.0,
                   ),
-                  onTap: _cycleRainMode,
                 ),
 
               // 4. Hourly Weather & Rain Forecast Timeline

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
@@ -31,95 +32,143 @@ class LocationService {
   UserLocationResult? get lastKnownLocation => _lastKnownLocation;
 
   /// Requests permission and obtains the current device position.
-  /// Falls back smoothly to default monitored area coordinates if permission is denied.
+  /// Uses ultra-fast cached position first, then balanced network/GPS with strict timeout.
   Future<UserLocationResult> getCurrentLocation({
     List<AreaModel> availableAreas = const [],
   }) async {
+    try {
+      return await _fetchLocationInternal(availableAreas).timeout(
+        const Duration(seconds: 4),
+        onTimeout: () {
+          debugPrint('⚠️ LocationService: Hard timeout reached (4s). Using fallback.');
+          return _createFallbackLocation(availableAreas, 'Waktu Deteksi Habis');
+        },
+      );
+    } catch (e) {
+      debugPrint('⚠️ LocationService: Unexpected error $e. Using fallback.');
+      return _createFallbackLocation(availableAreas, 'Lokasi Default');
+    }
+  }
+
+  Future<UserLocationResult> _fetchLocationInternal(
+    List<AreaModel> availableAreas,
+  ) async {
     bool serviceEnabled = false;
     LocationPermission permission = LocationPermission.denied;
 
     try {
-      serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        debugPrint('⚠️ Location services are disabled. Using fallback location.');
-        return _createFallbackLocation(availableAreas, 'Layanan Lokasi Mati (Gunakan Default)');
-      }
+      serviceEnabled = await Geolocator.isLocationServiceEnabled().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => false,
+      );
+    } catch (e) {
+      serviceEnabled = false;
+    }
 
-      permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          debugPrint('⚠️ Location permission denied by user.');
-          return _createFallbackLocation(availableAreas, 'Izin Ditolak (Lokasi Default)');
-        }
-      }
+    if (!serviceEnabled) {
+      debugPrint('⚠️ Location services are disabled. Using fallback location.');
+      return _createFallbackLocation(availableAreas, 'Layanan Lokasi Mati');
+    }
 
-      if (permission == LocationPermission.deniedForever) {
-        debugPrint('⚠️ Location permission permanently denied.');
-        return _createFallbackLocation(availableAreas, 'Izin Ditolak Permanen');
-      }
+    try {
+      permission = await Geolocator.checkPermission().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => LocationPermission.denied,
+      );
+    } catch (_) {
+      permission = LocationPermission.denied;
+    }
 
-      // Fetch fresh position first for accurate real-time GPS
-      Position? position;
+    if (permission == LocationPermission.denied) {
+      try {
+        permission = await Geolocator.requestPermission().timeout(
+          const Duration(seconds: 3),
+          onTimeout: () => LocationPermission.denied,
+        );
+      } catch (_) {
+        permission = LocationPermission.denied;
+      }
+    }
+
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      debugPrint('⚠️ Location permission denied by user.');
+      return _createFallbackLocation(availableAreas, 'Izin Ditolak');
+    }
+
+    // Step 1: Check fast cached location first (instant on Android)
+    Position? position;
+    try {
+      position = await Geolocator.getLastKnownPosition().timeout(
+        const Duration(milliseconds: 1200),
+        onTimeout: () => null,
+      );
+      if (position != null) {
+        debugPrint('🎯 LocationService: Fast cached position found: ${position.latitude}, ${position.longitude}');
+      }
+    } catch (_) {}
+
+    // Step 2: If no cached position, fetch balanced position with 2.5s strict timeout
+    if (position == null) {
       try {
         position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high,
-            timeLimit: Duration(seconds: 6),
+            accuracy: LocationAccuracy.medium, // Uses cell/WiFi/FusedProvider, fast fix indoors
           ),
+        ).timeout(
+          const Duration(milliseconds: 2500),
+          onTimeout: () {
+            debugPrint('⚠️ LocationService: getCurrentPosition timed out.');
+            throw TimeoutException('GPS timeout');
+          },
         );
-      } catch (_) {
-        try {
-          position = await Geolocator.getLastKnownPosition();
-        } catch (_) {}
+      } catch (e) {
+        debugPrint('⚠️ LocationService: getCurrentPosition failed ($e)');
       }
+    }
 
-      if (position == null) {
-        debugPrint('⚠️ Could not obtain position lock. Using fallback.');
-        return _createFallbackLocation(availableAreas, 'Sinyal GPS Lemah');
-      }
+    if (position == null) {
+      debugPrint('⚠️ Could not obtain position lock. Using fallback.');
+      return _createFallbackLocation(availableAreas, 'Sinyal Lokasi Lemah');
+    }
 
-      final double lat = position.latitude;
-      final double lng = position.longitude;
+    final double lat = position.latitude;
+    final double lng = position.longitude;
 
-      // Find nearest monitored area
-      AreaModel? nearest;
-      double? minDistance;
+    // Find nearest monitored area
+    AreaModel? nearest;
+    double? minDistance;
 
-      for (final area in availableAreas) {
-        if (area.location != null) {
-          final dist = calculateDistanceInKm(
-            lat,
-            lng,
-            area.location!.latitude,
-            area.location!.longitude,
-          );
-          if (minDistance == null || dist < minDistance) {
-            minDistance = dist;
-            nearest = area;
-          }
+    for (final area in availableAreas) {
+      if (area.location != null) {
+        final dist = calculateDistanceInKm(
+          lat,
+          lng,
+          area.location!.latitude,
+          area.location!.longitude,
+        );
+        if (minDistance == null || dist < minDistance) {
+          minDistance = dist;
+          nearest = area;
         }
       }
-
-      String locName = 'Lokasi Terdeteksi (${lat.toStringAsFixed(3)}, ${lng.toStringAsFixed(3)})';
-      if (nearest != null && minDistance != null) {
-        locName = '${nearest.areaName} (${minDistance.toStringAsFixed(1)} km dari Anda)';
-      }
-
-      _lastKnownLocation = UserLocationResult(
-        latitude: lat,
-        longitude: lng,
-        locationName: locName,
-        nearestArea: nearest,
-        distanceInKm: minDistance,
-        isGpsEnabled: true,
-      );
-
-      return _lastKnownLocation!;
-    } catch (e) {
-      debugPrint('⚠️ Error fetching location: $e. Falling back to default.');
-      return _createFallbackLocation(availableAreas, 'GPS Tidak Tersedia');
     }
+
+    String locName = 'Lokasi Terdeteksi (${lat.toStringAsFixed(3)}, ${lng.toStringAsFixed(3)})';
+    if (nearest != null && minDistance != null) {
+      locName = '${nearest.areaName} (${minDistance.toStringAsFixed(1)} km dari Anda)';
+    }
+
+    _lastKnownLocation = UserLocationResult(
+      latitude: lat,
+      longitude: lng,
+      locationName: locName,
+      nearestArea: nearest,
+      distanceInKm: minDistance,
+      isGpsEnabled: true,
+    );
+
+    return _lastKnownLocation!;
   }
 
   UserLocationResult _createFallbackLocation(

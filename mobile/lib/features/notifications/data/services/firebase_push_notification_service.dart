@@ -34,32 +34,49 @@ class FirebasePushNotificationService implements PushNotificationService {
   Future<void> initialize() async {
     if (_messaging == null) return;
 
-    // Determine initial permission
-    final settings = await _messaging!.getNotificationSettings();
-    _currentState = _mapSettingsToState(settings);
-    _permissionController.add(_currentState);
+    try {
+      // Determine initial permission with timeout
+      final settings = await _messaging!.getNotificationSettings().timeout(
+        const Duration(seconds: 2),
+      );
+      _currentState = _mapSettingsToState(settings);
+      _permissionController.add(_currentState);
+    } catch (e) {
+      // Non-critical, fallback to unknown
+      _currentState = NotificationPermissionState.unknown;
+    }
 
-    // Foreground messages
-    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      if (message.data.isNotEmpty) {
-        _foregroundController.add(message.data);
-      }
-    });
-
-    // Tap when app is in background but opened
-    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      if (message.data.isNotEmpty) {
-        _tapController.add(message.data);
-      }
-    });
-
-    // Check if app was launched from a terminated state via a notification
-    final initialMessage = await _messaging!.getInitialMessage();
-    if (initialMessage != null && initialMessage.data.isNotEmpty) {
-      // Need a slight delay to ensure UI is ready to handle tap
-      Future.delayed(const Duration(milliseconds: 500), () {
-        _tapController.add(initialMessage.data);
+    try {
+      // Foreground messages
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        if (message.data.isNotEmpty) {
+          _foregroundController.add(message.data);
+        }
       });
+
+      // Tap when app is in background but opened
+      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+        if (message.data.isNotEmpty) {
+          _tapController.add(message.data);
+        }
+      });
+    } catch (e) {
+      // Ignore background listener setup errors
+    }
+
+    try {
+      // Check if app was launched from a terminated state via a notification
+      final initialMessage = await _messaging!.getInitialMessage().timeout(
+        const Duration(seconds: 2),
+      );
+      if (initialMessage != null && initialMessage.data.isNotEmpty) {
+        // Need a slight delay to ensure UI is ready to handle tap
+        Future.delayed(const Duration(milliseconds: 500), () {
+          _tapController.add(initialMessage.data);
+        });
+      }
+    } catch (e) {
+      // Ignore initial message retrieval errors
     }
   }
 

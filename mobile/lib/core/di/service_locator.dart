@@ -171,7 +171,16 @@ class ServiceLocator {
       '🔵 DI 10: Starting PushNotificationService',
     );
 
-    await pushNotificationService.initialize();
+    try {
+      await pushNotificationService.initialize().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () {
+          debugPrint('⚠️ DI 10: PushNotificationService timed out, continuing gracefully');
+        },
+      );
+    } catch (e) {
+      debugPrint('⚠️ DI 10: PushNotificationService init failed ($e), continuing gracefully');
+    }
 
     notificationHandler = NotificationHandler(
       pushService: pushNotificationService,
@@ -179,7 +188,7 @@ class ServiceLocator {
     );
 
     debugPrint(
-      '✅ DI 11: PushNotificationService initialized',
+      '✅ DI 11: PushNotificationService & NotificationHandler initialized',
     );
 
     // ==========================================
