@@ -46,6 +46,23 @@ if ! grep -q 'SECURITY__CORS_ORIGINS' .env; then
     echo 'SECURITY__CORS_ORIGINS=["http://localhost:3000","http://localhost:8080","http://103.193.177.88:8000","https://api.prakira.id"]' >> .env
 fi
 
+# Buat .env.docker tanpa outer quotes karena docker --env-file tidak men-strip quote
+python3 - << 'PYEOF'
+lines = []
+with open('.env', 'r', encoding='utf-8') as f:
+    for raw in f:
+        s = raw.strip()
+        if not s or s.startswith('#') or '=' not in s:
+            continue
+        k, v = s.split('=', 1)
+        v = v.strip()
+        if len(v) >= 2 and ((v[0] == '"' and v[-1] == '"') or (v[0] == "'" and v[-1] == "'")):
+            v = v[1:-1]
+        lines.append(f"{k}={v}\n")
+with open('.env.docker', 'w', encoding='utf-8') as f:
+    f.writelines(lines)
+PYEOF
+
 # Pastikan port 22 dan 8000 dibuka jika UFW aktif
 if sudo ufw status | grep -q "Status: active"; then
     sudo ufw allow 22/tcp
@@ -61,7 +78,7 @@ sudo docker run -d \
     --name prakira_backend \
     --restart unless-stopped \
     -p 8000:8000 \
-    --env-file .env \
+    --env-file .env.docker \
     prakira_backend
 
 echo "⏳ Menunggu backend siap..."
