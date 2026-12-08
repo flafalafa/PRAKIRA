@@ -19,7 +19,7 @@ cat << 'EOF' | sudo tee /etc/nginx/sites-available/prakira-api > /dev/null
 server {
     listen 80;
     listen [::]:80;
-    server_name api.prakira.id 103.181.143.205;
+    server_name api.prakira.id 103.193.177.88;
 
     client_max_body_size 25M;
 

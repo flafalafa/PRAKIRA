@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-VPS_IP="103.181.143.205"
+VPS_IP="103.193.177.88"
 VPS_USER="fiqihaziz"
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -24,13 +24,14 @@ echo "⚙️ [3/4] Menjalankan instalasi & setup Docker di VPS..."
 ssh -t "$VPS_USER@$VPS_IP" << 'EOF'
 set -e
 echo "📦 Mengupdate server dan menginstal Docker..."
-sudo apt update -y
-sudo apt install -y curl git ufw
+sudo apt-get update -y
+sudo apt-get install -y curl git ufw
 
-# Install Docker jika belum terpasang
+# Install Docker jika belum terpasang (fallback docker.io untuk Ubuntu terbaru)
 if ! command -v docker &> /dev/null; then
-    curl -fsSL https://get.docker.com | sudo sh
-    sudo usermod -aG docker $USER
+    curl -fsSL https://get.docker.com | sudo sh || sudo apt-get install -y docker.io
+    sudo systemctl enable --now docker
+    sudo usermod -aG docker "$USER" || true
 fi
 
 echo "📂 Mengekstrak backend..."
@@ -40,11 +41,15 @@ cd ~/backend
 
 # Pastikan path firebase admin sdk di .env mengarah ke path di dalam container
 sed -i 's|FIREBASE__CREDENTIALS_PATH=.*|FIREBASE__CREDENTIALS_PATH=/app/prakira-firebase-adminsdk.json|g' .env
-# Tambahkan wildcard CORS agar bisa diakses dari perangkat mobile mana saja
+# Gunakan explicit CORS origins (backend menolak wildcard '*')
 if ! grep -q 'SECURITY__CORS_ORIGINS' .env; then
-    echo 'SECURITY__CORS_ORIGINS=["*"]' >> .env
-else
-    sed -i "s|SECURITY__CORS_ORIGINS=.*|SECURITY__CORS_ORIGINS='[\"*\"]'|g" .env
+    echo 'SECURITY__CORS_ORIGINS=["http://localhost:3000","http://localhost:8080","http://103.193.177.88:8000","https://api.prakira.id"]' >> .env
+fi
+
+# Pastikan port 22 dan 8000 dibuka jika UFW aktif
+if sudo ufw status | grep -q "Status: active"; then
+    sudo ufw allow 22/tcp
+    sudo ufw allow 8000/tcp
 fi
 
 echo "🐳 Membangun dan menjalankan Docker container..."

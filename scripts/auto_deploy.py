@@ -5,7 +5,7 @@ import tarfile
 import paramiko
 import time
 
-VPS_IP = "103.181.143.205"
+VPS_IP = "103.193.177.88"
 VPS_USER = "fiqihaziz"
 PROJECT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 BACKEND_DIR = os.path.join(PROJECT_DIR, "backend")
@@ -42,7 +42,9 @@ print("⚙️ [3/4] Menjalankan instalasi Docker & deploy container...")
 
 def run_cmd(cmd, sudo=False):
     if sudo:
-        full_cmd = f"echo '{password}' | sudo -S {cmd}"
+        safe_pw = password.replace("'", "'\"'\"'")
+        safe_cmd = cmd.replace("'", "'\"'\"'")
+        full_cmd = f"echo '{safe_pw}' | sudo -S bash -c '{safe_cmd}'"
     else:
         full_cmd = cmd
     stdin, stdout, stderr = ssh.exec_command(full_cmd)
@@ -55,16 +57,15 @@ run_cmd("tar -xzf ~/prakira_backend.tar.gz -C ~/")
 
 print("  -> Update & install Docker...")
 run_cmd("DEBIAN_FRONTEND=noninteractive apt-get update -y && apt-get install -y curl", sudo=True)
-run_cmd("which docker || (curl -fsSL https://get.docker.com | sh)", sudo=True)
+run_cmd("command -v docker >/dev/null || (curl -fsSL https://get.docker.com | sh) || apt-get install -y docker.io", sudo=True)
+run_cmd("systemctl enable --now docker || true", sudo=True)
 
 print("  -> Konfigurasi .env & CORS...")
 script = """
 cd ~/backend
 sed -i 's|FIREBASE__CREDENTIALS_PATH=.*|FIREBASE__CREDENTIALS_PATH=/app/prakira-firebase-adminsdk.json|g' .env
 if ! grep -q 'SECURITY__CORS_ORIGINS' .env; then
-    echo 'SECURITY__CORS_ORIGINS=["*"]' >> .env
-else
-    sed -i 's|SECURITY__CORS_ORIGINS=.*|SECURITY__CORS_ORIGINS=["*"]|g' .env
+    echo 'SECURITY__CORS_ORIGINS=["http://localhost:3000","http://localhost:8080","http://103.193.177.88:8000","https://api.prakira.id"]' >> .env
 fi
 """
 run_cmd(script)

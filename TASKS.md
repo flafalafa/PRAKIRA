@@ -38,7 +38,7 @@ Riset ➔ Kebutuhan ➔ Aturan Bisnis ➔ Cerita Pengguna ➔ Desain ➔ Pengemb
 
 ## Infrastruktur & DevOps
 
-- [x] VPS Backend — `103.181.143.205:8000` (IDCloudHost Jakarta)
+- [x] VPS Backend — `103.193.177.88:8000` (IDCloudHost Jakarta)
 - [x] Docker + docker-compose deployment
 - [x] GitHub CI/CD workflow (`.github/workflows/ci.yml`)
 - [x] Deploy scripts (`deploy_to_vps.sh`, `auto_deploy.py`)

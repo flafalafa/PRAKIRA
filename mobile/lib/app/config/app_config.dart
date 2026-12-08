@@ -35,13 +35,13 @@ class AppConfig {
       case 'development':
       default:
         if (kIsWeb) {
-          apiBaseUrl = 'http://103.181.143.205:8000';
+          apiBaseUrl = 'http://103.193.177.88:8000';
         } else if (Platform.isAndroid) {
-          apiBaseUrl = 'http://103.181.143.205:8000'; // Public VPS Server (Jakarta)
+          apiBaseUrl = 'http://103.193.177.88:8000'; // Public VPS Server (Jakarta)
         } else if (Platform.isIOS) {
-          apiBaseUrl = 'http://103.181.143.205:8000';
+          apiBaseUrl = 'http://103.193.177.88:8000';
         } else {
-          apiBaseUrl = 'http://103.181.143.205:8000';
+          apiBaseUrl = 'http://103.193.177.88:8000';
         }
         break;
     }
