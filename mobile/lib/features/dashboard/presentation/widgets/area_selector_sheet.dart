@@ -7,6 +7,8 @@ class AreaSelectorSheet extends StatefulWidget {
   final String selectedAreaId;
   final ValueChanged<AreaModel> onAreaSelected;
   final VoidCallback onUseGps;
+  final String? currentRealLocationName;
+  final bool isGpsActive;
 
   const AreaSelectorSheet({
     super.key,
@@ -14,7 +16,12 @@ class AreaSelectorSheet extends StatefulWidget {
     required this.selectedAreaId,
     required this.onAreaSelected,
     required this.onUseGps,
+    this.currentRealLocationName,
+    this.isGpsActive = false,
   });
+
+  static List<AreaModel> get defaultJabodetabekAreas =>
+      _AreaSelectorSheetState.defaultJabodetabekAreas;
 
   static Future<void> show({
     required BuildContext context,
@@ -22,6 +29,8 @@ class AreaSelectorSheet extends StatefulWidget {
     required String selectedAreaId,
     required ValueChanged<AreaModel> onAreaSelected,
     required VoidCallback onUseGps,
+    String? currentRealLocationName,
+    bool isGpsActive = false,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -32,6 +41,8 @@ class AreaSelectorSheet extends StatefulWidget {
         selectedAreaId: selectedAreaId,
         onAreaSelected: onAreaSelected,
         onUseGps: onUseGps,
+        currentRealLocationName: currentRealLocationName,
+        isGpsActive: isGpsActive,
       ),
     );
   }
@@ -541,7 +552,7 @@ class _AreaSelectorSheetState extends State<AreaSelectorSheet> {
             ),
           ),
 
-          // GPS — Aktifkan Lokasi Saat Ini
+          // GPS — Aktifkan Lokasi Saat Ini (Real Jabodetabek Location)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
             child: InkWell(
@@ -549,45 +560,129 @@ class _AreaSelectorSheetState extends State<AreaSelectorSheet> {
                 Navigator.pop(context);
                 widget.onUseGps();
               },
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                  color: widget.isGpsActive
+                      ? const Color(0xFFF0FDF4)
+                      : const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: widget.isGpsActive
+                        ? const Color(0xFF86EFAC)
+                        : const Color(0xFFBFDBFE),
+                  ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.my_location, color: Color(0xFF2563EB), size: 22),
-                    SizedBox(width: 12),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: widget.isGpsActive
+                            ? const Color(0xFFDCFCE7)
+                            : const Color(0xFFDBEAFE),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.my_location_rounded,
+                        color: widget.isGpsActive
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFF2563EB),
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Deteksi Otomatis Lokasi GPS',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF1D4ED8),
-                            ),
+                          Row(
+                            children: [
+                              Text(
+                                widget.isGpsActive
+                                    ? 'Lokasi Saat Ini Aktif'
+                                    : 'Aktifkan Lokasi Saat Ini',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: widget.isGpsActive
+                                      ? const Color(0xFF15803D)
+                                      : const Color(0xFF1D4ED8),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: widget.isGpsActive
+                                      ? const Color(0xFF16A34A)
+                                      : const Color(0xFF2563EB),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'JABODETABEK',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          SizedBox(height: 1),
+                          const SizedBox(height: 2),
                           Text(
-                            'Pilih pos pantau terdekat secara otomatis via sensor',
+                            widget.currentRealLocationName != null &&
+                                    widget.currentRealLocationName!.isNotEmpty
+                                ? 'Terdeteksi: ${widget.currentRealLocationName} • Ketuk untuk perbarui GPS'
+                                : 'Gunakan koordinat real Anda (OpenStreetMap) + referensi pantauan terdekat',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: Color(0xFF3B82F6),
+                              color: widget.isGpsActive
+                                  ? const Color(0xFF166534)
+                                  : const Color(0xFF3B82F6),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    Icon(Icons.chevron_right, color: Color(0xFF2563EB), size: 20),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: widget.isGpsActive
+                          ? const Color(0xFF16A34A)
+                          : const Color(0xFF2563EB),
+                      size: 20,
+                    ),
                   ],
                 ),
               ),
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 6, 24, 2),
+            child: Row(
+              children: [
+                const Text(
+                  'LOKASI TERSEDIA DI DATA PRAKIRA',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF64748B),
+                    letterSpacing: 0.7,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '${allAreas.length} Titik',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF2563EB),
+                  ),
+                ),
+              ],
             ),
           ),
 

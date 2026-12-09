@@ -41,31 +41,34 @@ void main() async {
 
   // Prevent red/grey/white screen crash in release mode
   ErrorWidget.builder = (FlutterErrorDetails details) {
-    return Material(
-      color: const Color(0xFFF8FAFC),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.info_outline_rounded, size: 48, color: Color(0xFF2563EB)),
-              const SizedBox(height: 16),
-              const Text(
-                'PRAKIRA sedang memuat data...',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF1E293B),
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Material(
+        color: const Color(0xFFF8FAFC),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.info_outline_rounded, size: 48, color: Color(0xFF2563EB)),
+                const SizedBox(height: 16),
+                const Text(
+                  'PRAKIRA sedang memuat data...',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1E293B),
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Mohon tunggu sebentar',
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  'Mohon tunggu sebentar',
+                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                ),
+              ],
+            ),
           ),
         ),
       ),

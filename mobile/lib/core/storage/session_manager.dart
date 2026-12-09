@@ -49,15 +49,14 @@ class SessionManager implements TokenProvider {
   String? get authProvider => _cachedAuthProvider;
 
   /// Checks if a valid session exists.
-  /// PRAKIRA implements persistent session (never auto-logout).
-  /// User remains authenticated as long as profile data exists or tokens are present.
+  /// Requires an actual stored access or refresh token so fresh installs
+  /// or cleared sessions always route to Login first.
   Future<bool> hasValidSession() async {
     final token = await getToken();
-    if (token != null && token.isNotEmpty) return true;
+    if (token != null && token.trim().isNotEmpty) return true;
     final refreshToken = await getRefreshToken();
-    if (refreshToken != null && refreshToken.isNotEmpty) return true;
-    // As long as user profile is stored locally, keep session alive
-    return userName.trim().isNotEmpty || userEmail.trim().isNotEmpty;
+    if (refreshToken != null && refreshToken.trim().isNotEmpty) return true;
+    return false;
   }
 
   /// Saves the session securely.

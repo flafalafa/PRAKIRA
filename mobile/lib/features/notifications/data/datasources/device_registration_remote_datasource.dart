@@ -1,4 +1,5 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/models/api_response.dart';
 import 'package:dio/dio.dart';
@@ -18,8 +19,10 @@ class DeviceRegistrationRemoteDataSourceImpl implements DeviceRegistrationRemote
   Future<SuccessResponse<Map<String, dynamic>>> registerDeviceToken(String token) async {
     try {
       String platform = 'WEB';
-      if (Platform.isAndroid) platform = 'ANDROID';
-      if (Platform.isIOS) platform = 'IOS';
+      if (!kIsWeb) {
+        if (defaultTargetPlatform == TargetPlatform.android) platform = 'ANDROID';
+        if (defaultTargetPlatform == TargetPlatform.iOS) platform = 'IOS';
+      }
 
       final response = await apiClient.post(
         '/devices/register',

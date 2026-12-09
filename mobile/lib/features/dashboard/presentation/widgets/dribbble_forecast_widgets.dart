@@ -164,6 +164,10 @@ class MockupHeroFloodCard extends StatelessWidget {
   final VoidCallback onEvacuationPressed;
   final VoidCallback? onStationDetail;
   final String? activeAreaName;
+  final String? realLocationName;
+  final String? referenceAreaName;
+  final double? referenceDistanceKm;
+  final bool isDirectPrakiraCoverage;
   final bool isGpsActive;
   final bool isHomeLocation;
   final VoidCallback? onChangeArea;
@@ -174,6 +178,10 @@ class MockupHeroFloodCard extends StatelessWidget {
     required this.onEvacuationPressed,
     this.onStationDetail,
     this.activeAreaName,
+    this.realLocationName,
+    this.referenceAreaName,
+    this.referenceDistanceKm,
+    this.isDirectPrakiraCoverage = true,
     this.isGpsActive = false,
     this.isHomeLocation = false,
     this.onChangeArea,
@@ -220,13 +228,19 @@ class MockupHeroFloodCard extends StatelessWidget {
     Color locLabelColor;
     String locBadgeText;
 
+    final String displayLocationName = (isGpsActive &&
+            realLocationName != null &&
+            realLocationName!.trim().isNotEmpty)
+        ? realLocationName!
+        : (activeAreaName ?? '');
+
     if (isGpsActive) {
       locIconBg = const Color(0xFFF0FDF4);
       locIconColor = const Color(0xFF16A34A);
       locIconData = Icons.my_location_rounded;
-      locModeLabel = 'LOKASI GPS (TERKUNCI)';
+      locModeLabel = 'LOKASI SAAT INI';
       locLabelColor = const Color(0xFF16A34A);
-      locBadgeText = 'Akurat';
+      locBadgeText = isDirectPrakiraCoverage ? 'Data PRAKIRA' : 'Lokasi Real';
     } else if (isHomeLocation) {
       locIconBg = const Color(0xFFEFF6FF);
       locIconColor = const Color(0xFF2563EB);
@@ -238,9 +252,9 @@ class MockupHeroFloodCard extends StatelessWidget {
       locIconBg = const Color(0xFFFEF3C7);
       locIconColor = const Color(0xFFD97706);
       locIconData = Icons.visibility_rounded;
-      locModeLabel = 'MEMANTAU WILAYAH';
+      locModeLabel = 'DATA WILAYAH PRAKIRA';
       locLabelColor = const Color(0xFFB45309);
-      locBadgeText = 'Mode Pantau';
+      locBadgeText = 'Terdaftar';
     }
 
     return Container(
@@ -325,7 +339,7 @@ class MockupHeroFloodCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            activeAreaName!,
+                            displayLocationName,
                             style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
@@ -334,6 +348,21 @@ class MockupHeroFloodCard extends StatelessWidget {
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
+                          if (isGpsActive &&
+                              !isDirectPrakiraCoverage &&
+                              referenceAreaName != null) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              'Ref. data PRAKIRA: $referenceAreaName'
+                              '${referenceDistanceKm != null ? ' (${referenceDistanceKm!.toStringAsFixed(1)} km)' : ''}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF64748B),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ],
                       ),
                     ),

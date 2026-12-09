@@ -1,4 +1,5 @@
-import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -9,10 +10,12 @@ class AppTypography {
   // FONT FAMILY — iOS uses SF Pro (system default), Android uses Inter (SF Pro clone)
   // ---------------------------------------------------------------------------
   static TextStyle get _base {
-    if (Platform.isIOS || Platform.isMacOS) {
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.macOS)) {
       return const TextStyle(); // SF Pro is the system default on Apple platforms
     }
-    return GoogleFonts.inter(); // Closest SF Pro alternative for Android
+    return GoogleFonts.inter(); // Closest SF Pro alternative for Android & Web
   }
 
   // Font weights (Apple HIG alignment)

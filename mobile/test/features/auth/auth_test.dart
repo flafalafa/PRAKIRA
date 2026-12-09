@@ -194,6 +194,13 @@ void main() {
       expect(await sessionManager.hasValidSession(), isTrue);
     });
 
+    test('SessionManager hasValidSession returns false without tokens even if profile exists', () async {
+      await mockStorage.saveUserName('Saved Name');
+      await mockStorage.saveUserEmail('saved@prakira.id');
+      await sessionManager.initialize();
+      expect(await sessionManager.hasValidSession(), isFalse);
+    });
+
     test('AuthRepository login success saves token', () async {
       const request = LoginRequest(email: 'user@test.com', password: 'password');
       await authRepository.login(request);

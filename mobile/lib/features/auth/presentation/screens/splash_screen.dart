@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../app/router.dart';
@@ -19,10 +20,24 @@ class _SplashScreenState extends State<SplashScreen> {
     _checkSession();
   }
 
+  static const String _installInitializedKey = 'prakira_install_initialized_v1';
+
   Future<void> _checkSession() async {
     try {
       // Add a slight delay for smooth visual transition
       await Future.delayed(const Duration(milliseconds: 1000));
+
+      // Guard against stale Android Keystore entries surviving an uninstall/reinstall
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final isInitialized = prefs.getBool(_installInitializedKey) ?? false;
+        if (!isInitialized) {
+          await ServiceLocator.instance.sessionManager.clearSession();
+          await prefs.setBool(_installInitializedKey, true);
+        }
+      } catch (e) {
+        debugPrint('⚠️ SplashScreen install guard check failed: $e');
+      }
 
       final authController = ServiceLocator.instance.authController;
       await authController.restoreSession().timeout(

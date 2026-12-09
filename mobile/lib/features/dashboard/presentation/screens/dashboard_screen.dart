@@ -6,6 +6,7 @@ import '../../../../shared/widgets/app_loading.dart';
 import '../../../../shared/widgets/app_error_state.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../areas/data/models/area_model.dart';
+import '../../../notifications/domain/services/push_notification_service.dart';
 import '../../../predictions/data/models/live_conditions_model.dart';
 import '../controllers/dashboard_controller.dart';
 import '../widgets/dashboard_header.dart';
@@ -41,12 +42,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _isDetectingGps = false;
   bool _isHomeLocation = false;
   String? _savedHomeAreaId;
+  String? _realLocationName;
+  double? _referenceDistanceKm;
+  bool _isDirectPrakiraCoverage = true;
+  NotificationPermissionState _notifState = NotificationPermissionState.unknown;
+
+  List<AreaModel> get _mergedJabodetabekAreas {
+    final map = <String, AreaModel>{};
+    for (final a in _dashboardController.areas) {
+      map[a.areaId] = a;
+    }
+    for (final a in AreaSelectorSheet.defaultJabodetabekAreas) {
+      map.putIfAbsent(a.areaId, () => a);
+    }
+    return map.values.toList();
+  }
 
   @override
   void initState() {
     super.initState();
     _dashboardController = ServiceLocator.instance.dashboardController;
     _dashboardController.addListener(_onDashboardStateChanged);
+    _notifState = ServiceLocator.instance.pushNotificationService.permissionState;
 
     if (widget.selectedArea != null) {
       _selectedArea = widget.selectedArea;
@@ -63,16 +80,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
         } else {
           await _initDefaultArea();
         }
-        // First-time home location setup prompt
+        // 2-layer confirmation: Notification + Current Jabodetabek Location
         if (mounted) {
-          HomeLocationOnboardingDialog.checkAndPromptFirstLaunch(
-            context,
-            availableAreas: _dashboardController.areas,
-            onAreaConfirmed: (area) => _selectArea(area),
-          );
+          _triggerTwoLayerOnboarding();
         }
       }
     });
+  }
+
+  void _triggerTwoLayerOnboarding() {
+    HomeLocationOnboardingDialog.checkAndPromptFirstLaunch(
+      context,
+      availableAreas: _mergedJabodetabekAreas,
+      onAreaConfirmed: (area) => _selectArea(area),
+      onRealLocationConfirmed: (selection) {
+        if (!mounted) return;
+        setState(() {
+          _isGpsActive = true;
+          _realLocationName = selection.realPlaceName;
+          _isDirectPrakiraCoverage = selection.isDirectCoverage;
+          _referenceDistanceKm = selection.distanceKm;
+        });
+      },
+      onNotificationUpdated: () {
+        if (!mounted) return;
+        setState(() {
+          _notifState =
+              ServiceLocator.instance.pushNotificationService.permissionState;
+        });
+      },
+      onOpenManualSelector: _openAreaSelector,
+    );
   }
 
   @override
@@ -94,11 +132,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (_selectedArea == null && _dashboardController.areas.isNotEmpty) {
       await _initDefaultArea();
       if (mounted) {
-        HomeLocationOnboardingDialog.checkAndPromptFirstLaunch(
-          context,
-          availableAreas: _dashboardController.areas,
-          onAreaConfirmed: (area) => _selectArea(area),
-        );
+        _triggerTwoLayerOnboarding();
       }
     }
     if (mounted) {
@@ -108,20 +142,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _initDefaultArea() async {
     _savedHomeAreaId = await HomeLocationOnboardingDialog.getHomeAreaId();
+    final savedReal = await HomeLocationOnboardingDialog.getSavedRealLocation();
+    final areasPool = _mergedJabodetabekAreas;
 
     AreaModel targetArea;
-    if (_savedHomeAreaId != null && _savedHomeAreaId!.isNotEmpty) {
-      targetArea = _dashboardController.areas.firstWhere(
+    if (savedReal != null && savedReal.isActive) {
+      targetArea = areasPool.firstWhere(
+        (a) => a.areaId == savedReal.referenceAreaId,
+        orElse: () => _findFallbackArea(),
+      );
+      _isGpsActive = true;
+      _realLocationName = savedReal.realPlaceName;
+      _isDirectPrakiraCoverage = savedReal.isDirectCoverage;
+      _referenceDistanceKm = savedReal.distanceKm;
+      _isHomeLocation = true;
+    } else if (_savedHomeAreaId != null && _savedHomeAreaId!.isNotEmpty) {
+      targetArea = areasPool.firstWhere(
         (a) => a.areaId == _savedHomeAreaId,
         orElse: () => _findFallbackArea(),
       );
       _isHomeLocation = (targetArea.areaId == _savedHomeAreaId);
+      _isGpsActive = false;
     } else {
       targetArea = _findFallbackArea();
       _isHomeLocation = false;
+      _isGpsActive = false;
     }
 
-    _isGpsActive = false;
     await _selectArea(targetArea);
   }
 
@@ -179,18 +226,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
 
     final result = await LocationService.instance.getCurrentLocation(
-      availableAreas: _dashboardController.areas,
+      availableAreas: _mergedJabodetabekAreas,
     );
 
     if (!mounted) return;
 
+    final realName = result.realPlaceName ?? result.locationName;
+
     setState(() {
       _isDetectingGps = false;
       _isGpsActive = result.isGpsEnabled;
+      _realLocationName = realName;
+      _isDirectPrakiraCoverage = result.isDirectPrakiraCoverage;
+      _referenceDistanceKm = result.distanceInKm;
     });
 
     if (result.nearestArea != null) {
-      await _selectArea(result.nearestArea!);
+      final refArea = result.nearestArea!;
+      await HomeLocationOnboardingDialog.saveRealLocation(
+        realPlaceName: realName,
+        referenceAreaId: refArea.areaId,
+        isDirectCoverage: result.isDirectPrakiraCoverage,
+        distanceKm: result.distanceInKm,
+      );
+      await _selectArea(refArea);
 
       if (mounted) {
         setState(() {
@@ -200,6 +259,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
       if (!mounted) return;
 
+      final suffix = result.isDirectPrakiraCoverage
+          ? ' (Data PRAKIRA aktif)'
+          : ' • Ref: ${refArea.areaName}';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -208,7 +270,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Lokasi terdeteksi: ${result.locationName}',
+                  'Lokasi saat ini: $realName$suffix',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -228,13 +290,125 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context: context,
       areas: _dashboardController.areas,
       selectedAreaId: _selectedArea?.areaId ?? '',
-      onAreaSelected: (area) {
+      currentRealLocationName: _realLocationName,
+      isGpsActive: _isGpsActive,
+      onAreaSelected: (area) async {
+        await HomeLocationOnboardingDialog.clearRealLocationMode();
+        if (!mounted) return;
         setState(() {
           _isGpsActive = false;
         });
         _selectArea(area);
       },
       onUseGps: _handleActivateGps,
+    );
+  }
+
+  Future<void> _handleConfirmNotificationFromBanner() async {
+    await HomeLocationOnboardingDialog.showNotificationConsentDialog(
+      context,
+      onCompleted: () {
+        if (!mounted) return;
+        setState(() {
+          _notifState =
+              ServiceLocator.instance.pushNotificationService.permissionState;
+        });
+      },
+    );
+  }
+
+  Widget _buildConsentStatusStrip() {
+    final bool notifGranted = _notifState == NotificationPermissionState.granted;
+    final bool locReady = _isGpsActive;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: _handleConfirmNotificationFromBanner,
+                borderRadius: BorderRadius.circular(10),
+                child: Row(
+                  children: [
+                    Icon(
+                      notifGranted
+                          ? Icons.notifications_active_rounded
+                          : Icons.notifications_off_outlined,
+                      size: 16,
+                      color: notifGranted
+                          ? const Color(0xFF16A34A)
+                          : const Color(0xFFD97706),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        notifGranted ? 'Notifikasi Aktif' : 'Aktifkan Notif',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: notifGranted
+                              ? const Color(0xFF15803D)
+                              : const Color(0xFFB45309),
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Container(
+              width: 1,
+              height: 18,
+              color: const Color(0xFFE2E8F0),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: InkWell(
+                onTap: _handleActivateGps,
+                borderRadius: BorderRadius.circular(10),
+                child: Row(
+                  children: [
+                    Icon(
+                      locReady
+                          ? Icons.my_location_rounded
+                          : Icons.location_searching_rounded,
+                      size: 16,
+                      color: locReady
+                          ? const Color(0xFF2563EB)
+                          : const Color(0xFF64748B),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        _isDetectingGps
+                            ? 'Mendeteksi...'
+                            : (locReady ? 'Lokasi Real Aktif' : 'Aktifkan Lokasi'),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: locReady
+                              ? const Color(0xFF2563EB)
+                              : const Color(0xFF475569),
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -327,6 +501,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                   final heroCard = MockupHeroFloodCard(
                     activeAreaName: activeArea.areaName,
+                    realLocationName: _realLocationName,
+                    referenceAreaName: activeArea.areaName,
+                    referenceDistanceKm: _referenceDistanceKm,
+                    isDirectPrakiraCoverage: _isDirectPrakiraCoverage,
                     isGpsActive: _isGpsActive,
                     isHomeLocation: _isHomeLocation,
                     onChangeArea: _openAreaSelector,
@@ -383,6 +561,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
 
+              // 1.2 Notification & Current Location Confirmation Status Strip
+              _buildConsentStatusStrip(),
+
               // 1.5 Quick Actions Row (Kualitas Udara, Info Gempa, Badai & Petir)
               const DashboardQuickActions(),
 
@@ -391,12 +572,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // 2. Weather Card (Exact Mockup Match)
               if (_liveConditions != null)
                 MockupWeatherCard(
-                  areaName: activeArea.areaName,
+                  areaName: (_isGpsActive && _realLocationName != null)
+                      ? _realLocationName!
+                      : activeArea.areaName,
                   weather: _liveConditions!.weather,
                 )
               else
                 MockupWeatherCard(
-                  areaName: activeArea.areaName,
+                  areaName: (_isGpsActive && _realLocationName != null)
+                      ? _realLocationName!
+                      : activeArea.areaName,
                   weather: const CurrentWeatherData(
                     temperature: 28.0,
                     condition: 'Berawan',
@@ -425,7 +610,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               MonitoredAreasCarousel(
                 areas: _dashboardController.areas,
                 activeArea: activeArea,
-                onAreaSelected: (area) {
+                onAreaSelected: (area) async {
+                  await HomeLocationOnboardingDialog.clearRealLocationMode();
+                  if (!mounted) return;
+                  setState(() {
+                    _isGpsActive = false;
+                  });
                   _selectArea(area);
                 },
                 onViewAllPressed: _openAreaSelector,
