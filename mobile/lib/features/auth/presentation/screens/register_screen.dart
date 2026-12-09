@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../../../../app/router.dart';
 import '../../../../core/di/service_locator.dart';
 import '../controllers/auth_controller.dart';
@@ -20,6 +21,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _confirmController = TextEditingController();
   bool _obscurePassword = true;
 
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    serverClientId: '219115849710-7fmup2ejki38r8mehii05s4ntpp5nb8v.apps.googleusercontent.com',
+    scopes: ['email'],
+  );
+
   @override
   void initState() {
     super.initState();
@@ -40,7 +46,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!mounted) return;
     final status = _authController.status;
 
-    if (status == AuthStatus.registered) {
+    if (status == AuthStatus.authenticated) {
+      Navigator.pushReplacementNamed(context, AppRouter.dashboardRoute);
+    } else if (status == AuthStatus.registered) {
       Navigator.pushReplacementNamed(
         context,
         AppRouter.verifyEmailRoute,
@@ -55,6 +63,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
     }
     setState(() {});
+  }
+
+  Future<void> _handleGoogleRegister() async {
+    try {
+      try {
+        await _googleSignIn.signOut();
+      } catch (_) {}
+
+      final googleUser = await _googleSignIn.signIn();
+      if (googleUser == null) return;
+
+      final googleAuth = await googleUser.authentication;
+      final idToken = googleAuth.idToken ?? '';
+
+      await _authController.ssoLogin(
+        provider: 'google',
+        idToken: idToken,
+        email: googleUser.email,
+        fullName: googleUser.displayName ?? googleUser.email.split('@').first,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Daftar dengan Google gagal: $e. Pastikan SHA-1 perangkat build sudah terdaftar di Firebase Console (prakira-ae04c).',
+          ),
+          backgroundColor: AppColors.red500,
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    }
   }
 
   Future<void> _handleRegister() async {
@@ -203,7 +243,72 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 onPressed: isLoading ? () {} : _handleRegister,
                 type: AppButtonType.primary,
               ),
+              const SizedBox(height: 18),
+
+              Row(
+                children: [
+                  const Expanded(child: Divider(color: Color(0xFFE2E8F0))),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Text(
+                      'atau',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey[500],
+                      ),
+                    ),
+                  ),
+                  const Expanded(child: Divider(color: Color(0xFFE2E8F0))),
+                ],
+              ),
               const SizedBox(height: 16),
+
+              OutlinedButton(
+                onPressed: isLoading ? null : _handleGoogleRegister,
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.2),
+                  backgroundColor: const Color(0xFFF8FAFC),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          'G',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFFEA4335),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Text(
+                      'Daftar dengan Google',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
 
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
