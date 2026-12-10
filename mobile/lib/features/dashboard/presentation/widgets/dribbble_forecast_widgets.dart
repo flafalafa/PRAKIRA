@@ -1525,7 +1525,7 @@ class DribbbleHourlyForecastCard extends StatelessWidget {
           ),
         ),
         SizedBox(
-          height: 128,
+          height: 136,
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
             scrollDirection: Axis.horizontal,
@@ -1535,8 +1535,16 @@ class DribbbleHourlyForecastCard extends StatelessWidget {
               final item = items[index];
               final isNow = index == 0;
 
+              final isLowRainNoise =
+                  item.rainProbability < 15 && item.rainfallMm < 0.5;
+              final effectiveIconType = (isLowRainNoise &&
+                      (item.iconType == 'drizzle' ||
+                          item.iconType == 'rain_light'))
+                  ? 'cloudy'
+                  : item.iconType;
+
               IconData icon;
-              switch (item.iconType) {
+              switch (effectiveIconType) {
                 case 'rain_heavy':
                 case 'thunderstorm':
                   icon = Icons.thunderstorm;
@@ -1596,7 +1604,12 @@ class DribbbleHourlyForecastCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${item.rainProbability}% hujan',
+                      item.rainProbability >= 15
+                          ? '${item.rainProbability}% hujan'
+                          : 'Tidak hujan',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,

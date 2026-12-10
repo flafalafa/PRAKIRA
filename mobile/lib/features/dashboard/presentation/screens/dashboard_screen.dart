@@ -29,6 +29,38 @@ class DashboardScreen extends StatefulWidget {
   final AreaModel? selectedArea;
   final ValueChanged<AreaModel>? onAreaSelected;
 
+  static bool isHeavyRainCondition(
+    String condition,
+    String iconType,
+    double precipRateMmH,
+  ) {
+    final cond = condition.toLowerCase();
+    final icon = iconType.toLowerCase();
+    if (precipRateMmH >= 7.5) return true;
+    if (icon.contains('thunder') ||
+        cond.contains('petir') ||
+        cond.contains('badai')) {
+      return true;
+    }
+    return precipRateMmH >= 0.5 &&
+        (cond.contains('lebat') ||
+            cond.contains('deras') ||
+            icon.contains('heavy'));
+  }
+
+  static bool isSignificantRainCondition(
+    String condition,
+    String iconType,
+    double precipRateMmH,
+  ) {
+    final cond = condition.toLowerCase();
+    final icon = iconType.toLowerCase();
+    if (isHeavyRainCondition(cond, icon, precipRateMmH)) return true;
+    if (precipRateMmH >= 0.5) return true;
+    return precipRateMmH >= 0.2 &&
+        (cond.contains('hujan') || icon.contains('rain'));
+  }
+
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
@@ -480,27 +512,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // 1. Unified Dynamic Header (Greeting + Time-based Banner with rounded bottom corners + Overlapping Unified Hero Card)
               Builder(
                 builder: (context) {
-                  final weatherCond = _liveConditions?.weather.condition.toLowerCase() ?? '';
-                  final iconType = _liveConditions?.weather.iconType.toLowerCase() ?? '';
+                  final weatherCond = _liveConditions?.weather.condition ?? '';
+                  final iconType = _liveConditions?.weather.iconType ?? '';
                   final precipRate = _liveConditions?.weather.precipitationRateMmH ?? 0.0;
 
-                  final isLiveHeavyRain = weatherCond.contains('lebat') ||
-                      weatherCond.contains('deras') ||
-                      weatherCond.contains('petir') ||
-                      weatherCond.contains('badai') ||
-                      iconType.contains('heavy') ||
-                      iconType.contains('thunder') ||
-                      precipRate >= 7.5;
-
-                  final isLiveRainy = precipRate > 0 ||
-                      weatherCond.contains('hujan') ||
-                      weatherCond.contains('gerimis') ||
-                      iconType.contains('rain') ||
-                      iconType.contains('drizzle') ||
-                      isLiveHeavyRain;
-
-                  final isHeavyRain = isLiveHeavyRain;
-                  final isRainy = isLiveRainy;
+                  final isHeavyRain = DashboardScreen.isHeavyRainCondition(
+                    weatherCond,
+                    iconType,
+                    precipRate,
+                  );
+                  final isRainy = DashboardScreen.isSignificantRainCondition(
+                    weatherCond,
+                    iconType,
+                    precipRate,
+                  );
 
                   final heroCard = MockupHeroFloodCard(
                     activeAreaName: activeArea.areaName,

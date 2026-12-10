@@ -469,7 +469,7 @@ class _LoginScreenState extends State<LoginScreen>
                                     ),
                                     decoration: _iosInputDecoration(
                                       hint: 'nama@email.com',
-                                      icon: CupertinoIcons.mail,
+                                      icon: Icons.mail_outline_rounded,
                                     ),
                                   ),
                                   const SizedBox(height: 16),
@@ -496,12 +496,12 @@ class _LoginScreenState extends State<LoginScreen>
                                     ),
                                     decoration: _iosInputDecoration(
                                       hint: 'Masukkan kata sandi',
-                                      icon: CupertinoIcons.lock,
+                                      icon: Icons.lock_outline_rounded,
                                       suffixIcon: IconButton(
                                         icon: Icon(
                                           _obscurePassword
-                                              ? CupertinoIcons.eye_slash
-                                              : CupertinoIcons.eye,
+                                              ? Icons.visibility_off_outlined
+                                              : Icons.visibility_outlined,
                                           size: 20,
                                           color: const Color(0xFF64748B),
                                         ),

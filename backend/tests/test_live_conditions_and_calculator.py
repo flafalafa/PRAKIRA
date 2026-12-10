@@ -1,7 +1,7 @@
 import pytest
 from app.domain.services.flood_calculator import FloodLikelihoodCalculator
 from app.collectors.providers.dsda.client import WaterGateStationData
-from app.collectors.providers.weather.service import LiveWeatherData
+from app.collectors.providers.weather.service import LiveWeatherData, RealWeatherService
 
 def test_flood_calculator_normal():
     stations = [
@@ -91,3 +91,33 @@ def test_flood_calculator_siaga_warning():
     assert "SIAGA 3" in result.status_badge
     assert result.warning_tier in ["WASPADA", "BAHAYA"]
     assert len(result.contributing_factors) >= 1
+
+
+def test_open_meteo_suppresses_trace_drizzle_noise():
+    raw = {
+        "current": {
+            "temperature_2m": 31.2,
+            "precipitation": 0.1,
+            "weather_code": 51,
+            "relative_humidity_2m": 68,
+            "wind_speed_10m": 8.5,
+            "wind_direction_10m": 120,
+        },
+        "hourly": {
+            "time": ["2026-12-10T14:00", "2026-12-10T15:00", "2026-12-10T16:00"],
+            "temperature_2m": [31.2, 31.0, 29.0],
+            "precipitation": [0.1, 0.2, 3.2],
+            "precipitation_probability": [3, 10, 80],
+            "weather_code": [51, 53, 61],
+        },
+    }
+    parsed = RealWeatherService._parse_open_meteo(raw)
+    assert parsed.precipitation_rate_mm_h == 0.0
+    assert parsed.condition == "Berawan"
+    assert parsed.icon_type == "cloudy"
+    assert parsed.hourly_forecasts[0].condition == "Berawan"
+    assert parsed.hourly_forecasts[0].rainfall_mm == 0.0
+    assert parsed.hourly_forecasts[1].condition == "Berawan"
+    assert parsed.hourly_forecasts[2].condition == "Hujan Ringan"
+    assert parsed.hourly_forecasts[2].icon_type == "rain_light"
+    assert parsed.hourly_forecasts[2].rainfall_mm == 3.2

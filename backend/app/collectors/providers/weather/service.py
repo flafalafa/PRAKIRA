@@ -1,11 +1,17 @@
 """Real Weather Service combining BMKG and Open-Meteo for live telemetry and hourly forecasts."""
 import httpx
 from datetime import datetime, timezone
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple
 from pydantic import BaseModel
 from app.core.logger import get_logger
 
 logger = get_logger(__name__)
+
+# Trace NWP precipitation (< 0.5 mm/h) and < 15% probability in tropical forecasts
+# frequently represent model drizzle bias rather than measurable rainfall.
+NOISE_PRECIP_THRESHOLD_MM_H = 0.5
+LOW_RAIN_PROB_THRESHOLD_PCT = 15
+_SUPPRESSIBLE_RAIN_ICONS = {"drizzle", "rain_light", "rain_medium", "rain_heavy"}
 
 # Weather code to Indonesian label and icon type mapping
 WMO_CODE_MAP = {
@@ -94,24 +100,45 @@ class RealWeatherService:
         return fallback
 
     @staticmethod
+    def _normalize_open_meteo_condition(
+        code: int,
+        precip_mm_h: float,
+        rain_prob: Optional[int] = None,
+    ) -> Tuple[str, str, float]:
+        """Suppress Open-Meteo trace drizzle noise (< 0.5 mm/h) into cloudy conditions."""
+        condition_label, icon_type = WMO_CODE_MAP.get(code, ("Berawan", "cloudy"))
+        normalized_precip = max(0.0, float(precip_mm_h))
+
+        if normalized_precip > 15.0:
+            return "Hujan Lebat", "rain_heavy", normalized_precip
+        if normalized_precip > 2.0:
+            return "Hujan Ringan", "rain_light", normalized_precip
+
+        if normalized_precip < NOISE_PRECIP_THRESHOLD_MM_H:
+            normalized_precip = 0.0
+            if icon_type in _SUPPRESSIBLE_RAIN_ICONS or (
+                rain_prob is not None
+                and rain_prob < LOW_RAIN_PROB_THRESHOLD_PCT
+                and icon_type != "sunny"
+                and icon_type != "partly_cloudy"
+            ):
+                return "Berawan", "cloudy", 0.0
+
+        return condition_label, icon_type, normalized_precip
+
+    @staticmethod
     def _parse_open_meteo(raw: Dict[str, Any]) -> LiveWeatherData:
         current = raw.get("current", {})
         temp = float(current.get("temperature_2m", 28.5))
-        precip = float(current.get("precipitation", 0.0))
+        raw_precip = float(current.get("precipitation", 0.0))
         code = int(current.get("weather_code", 3))
         humidity = int(current.get("relative_humidity_2m", 75))
         wind_speed = float(current.get("wind_speed_10m", 12.0))
         wind_dir = int(current.get("wind_direction_10m", 0))
 
-        condition_label, icon_type = WMO_CODE_MAP.get(code, ("Berawan", "cloudy"))
-        
-        # If precipitation is recorded or high code, reflect it clearly
-        if precip > 15.0:
-            condition_label = "Hujan Lebat"
-            icon_type = "rain_heavy"
-        elif precip > 2.0:
-            condition_label = "Hujan Ringan"
-            icon_type = "rain_light"
+        condition_label, icon_type, precip = RealWeatherService._normalize_open_meteo_condition(
+            code, raw_precip
+        )
 
         hourly = raw.get("hourly", {})
         times = hourly.get("time", [])
@@ -126,10 +153,12 @@ class RealWeatherService:
             # Parse time e.g., "2026-10-15T14:00" -> "14:00"
             hour_label = t_str.split("T")[-1] if "T" in t_str else t_str
             h_temp = float(temps[i]) if i < len(temps) else temp
-            h_precip = float(precips[i]) if i < len(precips) else 0.0
+            h_raw_precip = float(precips[i]) if i < len(precips) else 0.0
             h_prob = int(probs[i]) if i < len(probs) else 20
             h_code = int(codes[i]) if i < len(codes) else code
-            h_cond, h_icon = WMO_CODE_MAP.get(h_code, ("Berawan", "cloudy"))
+            h_cond, h_icon, h_precip = RealWeatherService._normalize_open_meteo_condition(
+                h_code, h_raw_precip, rain_prob=h_prob
+            )
 
             # For slot 0 ("Sekarang"), synchronize with current real-time observed conditions
             item_temp = temp if i == 0 else h_temp
