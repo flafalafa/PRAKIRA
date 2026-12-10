@@ -1,4 +1,6 @@
+import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../app/config/app_config.dart';
 import 'interceptors/auth_interceptor.dart';
 import 'interceptors/logging_interceptor.dart';
@@ -46,6 +48,21 @@ class DioApiClient implements ApiClient {
   late final Dio _dio;
   final SessionManager sessionManager;
 
+  static Map<String, String> _deviceHeaders() {
+    if (kIsWeb) {
+      return const {'X-Device-Platform': 'web'};
+    }
+    try {
+      return {
+        'X-Device-Platform': Platform.operatingSystem,
+        'X-OS-Version': Platform.operatingSystemVersion,
+        'X-Device-Name': Platform.localHostname,
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
   DioApiClient({required this.sessionManager}) {
     _dio = Dio(BaseOptions(
       baseUrl: '${AppConfig.apiBaseUrl}${AppConfig.apiVersion}',
@@ -54,6 +71,7 @@ class DioApiClient implements ApiClient {
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
+        ..._deviceHeaders(),
       },
     ));
 

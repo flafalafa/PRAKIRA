@@ -29,6 +29,10 @@ class SQLAlchemyUserRepository:
             auth_provider=model.auth_provider,
             reset_token=model.reset_token,
             reset_token_expires=model.reset_token_expires,
+            last_login_at=model.last_login_at,
+            last_login_method=model.last_login_method,
+            last_login_platform=model.last_login_platform,
+            last_login_device=model.last_login_device,
             created_at=model.created_at,
             updated_at=model.updated_at,
         )
@@ -51,6 +55,10 @@ class SQLAlchemyUserRepository:
             auth_provider=entity.auth_provider,
             reset_token=entity.reset_token,
             reset_token_expires=entity.reset_token_expires,
+            last_login_at=entity.last_login_at,
+            last_login_method=entity.last_login_method,
+            last_login_platform=entity.last_login_platform,
+            last_login_device=entity.last_login_device,
             created_at=entity.created_at,
             updated_at=entity.updated_at,
         )

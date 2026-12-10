@@ -23,6 +23,10 @@ class UserModel(Base):
     auth_provider = Column(String(20), default="local", nullable=False)
     reset_token = Column(String(255), nullable=True)
     reset_token_expires = Column(DateTime(timezone=True), nullable=True)
+    last_login_at = Column(DateTime(timezone=True), nullable=True)
+    last_login_method = Column(String(32), nullable=True)
+    last_login_platform = Column(String(32), nullable=True)
+    last_login_device = Column(String(255), nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)

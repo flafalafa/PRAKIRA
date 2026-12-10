@@ -14,7 +14,10 @@ class SecurityHeadersMiddleware(PrakiraBaseMiddleware):
         response.headers["X-Content-Type-Options"] = sec_settings.content_type_options
         response.headers["X-Frame-Options"] = sec_settings.frame_options
         response.headers["Referrer-Policy"] = sec_settings.referrer_policy
-        response.headers["Content-Security-Policy"] = sec_settings.content_security_policy
+        csp = sec_settings.content_security_policy
+        if request.url.path.startswith("/admin"):
+            csp = "default-src 'self'; img-src 'self' data: blob:"
+        response.headers["Content-Security-Policy"] = csp
         response.headers["Permissions-Policy"] = sec_settings.permissions_policy
         response.headers["Strict-Transport-Security"] = sec_settings.strict_transport_security
         return response

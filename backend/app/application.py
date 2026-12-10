@@ -8,6 +8,7 @@ from app.config.settings import settings
 from app.config.constants import PROJECT_NAME, PROJECT_DESCRIPTION, PROJECT_VERSION, CONTACT_NAME, CONTACT_EMAIL, LICENSE_NAME
 from app.lifespan import lifespan
 from app.api.router import api_router
+from app.api.v1.routers import admin_web
 from app.middlewares.exception_handler import add_exception_handlers
 from app.middlewares.registry import register_middlewares
 from app.core.logging_config import setup_enterprise_logging
@@ -48,5 +49,6 @@ def create_app() -> FastAPI:
 
     # Register Routers
     app.include_router(api_router, prefix=settings.api.prefix)
+    app.include_router(admin_web.router)
 
     return app

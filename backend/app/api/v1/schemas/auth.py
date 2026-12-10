@@ -7,6 +7,10 @@ class LoginRequest(BaseModel):
     """Request schema for login (email-based)."""
     email: str = Field(..., description="User's email address")
     password: str = Field(..., description="User's password")
+    device_name: Optional[str] = Field(None, max_length=255)
+    device_platform: Optional[str] = Field(None, max_length=32)
+    os_version: Optional[str] = Field(None, max_length=128)
+    app_version: Optional[str] = Field(None, max_length=64)
 
 
 class RegisterRequest(BaseModel):
@@ -64,6 +68,10 @@ class SSOLoginRequest(BaseModel):
     email: str = Field(..., description="User's email from SSO profile")
     full_name: str = Field(..., description="User's full name from SSO profile")
     avatar_url: Optional[str] = Field(None, description="Optional profile photo URL")
+    device_name: Optional[str] = Field(None, max_length=255)
+    device_platform: Optional[str] = Field(None, max_length=32)
+    os_version: Optional[str] = Field(None, max_length=128)
+    app_version: Optional[str] = Field(None, max_length=64)
 
 
 class SSOTokenResponse(TokenResponse):

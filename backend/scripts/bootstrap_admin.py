@@ -1,54 +1,65 @@
-"""Bootstrap Admin User Script."""
+"""Bootstrap Dedicated Admin User Script."""
 import asyncio
 import os
 import sys
 
 # Ensure backend root is in PYTHONPATH
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from app.persistence.lifecycle import session_lifecycle
-from app.persistence.repositories.user_repository import SQLAlchemyUserRepository
-from app.domain.user import User
-from app.api.security.roles import Role
 from passlib.context import CryptContext
+from app.api.security.roles import Role
+from app.domain.user import User
+from app.persistence.lifecycle import session_lifecycle
+from app.persistence.registry import register_models
+from app.persistence.repositories.user_repository import SQLAlchemyUserRepository
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-async def bootstrap():
-    admin_username = os.getenv("ADMIN_USERNAME", "admin")
-    admin_password = os.getenv("ADMIN_PASSWORD")
-    
-    if not admin_password:
-        print("ERROR: ADMIN_PASSWORD environment variable must be set.")
+
+async def bootstrap() -> None:
+    register_models()
+    admin_email = os.getenv("ADMIN_EMAIL", os.getenv("ADMIN_USERNAME", "admin@prakira.my.id")).strip()
+    admin_password = os.getenv("ADMIN_PASSWORD", "").strip()
+    admin_full_name = os.getenv("ADMIN_FULL_NAME", "PRAKIRA Admin").strip()
+
+    if len(admin_password) < 8:
+        print("ERROR: ADMIN_PASSWORD environment variable must be set (min 8 chars).")
         sys.exit(1)
-        
-    print(f"Bootstrapping admin user: {admin_username}")
-    
+
+    print(f"Bootstrapping dedicated admin account: {admin_email}")
+
     async with session_lifecycle() as session:
         repo = SQLAlchemyUserRepository(session)
-        existing_admin = await repo.get_by_username(admin_username)
-        
-        if existing_admin:
-            print("Admin user already exists. Updating password.")
-            existing_admin.password_hash = pwd_context.hash(admin_password)
-            await repo.save(existing_admin)
+        existing = await repo.get_by_email(admin_email) or await repo.get_by_username(admin_email)
+
+        if existing:
+            existing.email = admin_email
+            existing.username = admin_email
+            existing.full_name = existing.full_name or admin_full_name
+            existing.password_hash = pwd_context.hash(admin_password)
+            existing.role = Role.ADMIN
+            existing.is_active = True
+            existing.is_verified = True
+            await repo.save(existing)
             await session.commit()
-            print("Admin user updated successfully.")
+            print(f"Dedicated admin updated: {admin_email}")
             return
-            
-        print("Creating new admin user.")
+
         new_admin = User(
-            id=None, # Will be set by model default
-            username=admin_username,
+            id=None,
+            username=admin_email,
+            email=admin_email,
+            full_name=admin_full_name,
             password_hash=pwd_context.hash(admin_password),
             role=Role.ADMIN,
-            is_active=True
+            is_active=True,
+            is_verified=True,
+            auth_provider="local",
         )
-        
         await repo.save(new_admin)
         await session.commit()
-        print("Admin user created successfully.")
-        return
+        print(f"Dedicated admin created: {admin_email}")
+
 
 if __name__ == "__main__":
     asyncio.run(bootstrap())

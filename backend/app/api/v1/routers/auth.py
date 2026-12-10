@@ -1,6 +1,6 @@
 """Authentication Router."""
-from fastapi import APIRouter, Depends
-from typing import Dict, Any
+from fastapi import APIRouter, Depends, Request
+from typing import Dict, Any, Optional
 from app.api.v1.schemas.response import SuccessResponse
 from app.api.v1.schemas.auth import (
     LoginRequest,
@@ -17,6 +17,7 @@ from app.api.v1.schemas.auth import (
 )
 from app.api.v1.dependencies import get_request_metadata
 from app.api.v1.services.auth_service import AuthService
+from app.api.v1.services.login_audit_service import LoginAuditService
 from app.persistence.dependency import get_session_dependency
 from app.persistence.repositories.user_repository import SQLAlchemyUserRepository
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -55,11 +56,15 @@ async def register(
 @router.post("/verify-email", response_model=SuccessResponse[TokenResponse])
 async def verify_email(
     request: VerifyEmailRequest,
+    http_request: Request,
     service: AuthService = Depends(get_auth_service),
     meta: Dict[str, Any] = Depends(get_request_metadata),
 ):
     logger.info("Email verification for: %s", request.email)
     tokens = await service.verify_email(request.email, request.code)
+    user = await service.user_repo.get_by_email(request.email)
+    if user:
+        await _safe_record_login(service, http_request, user.id, "local")
     return SuccessResponse(data=tokens, request_id=meta["request_id"])
 
 
@@ -86,12 +91,23 @@ async def resend_verification(
 @router.post("/login", response_model=SuccessResponse[TokenResponse])
 async def login(
     request: LoginRequest,
+    http_request: Request,
     service: AuthService = Depends(get_auth_service),
     meta: Dict[str, Any] = Depends(get_request_metadata),
 ):
     logger.info("Login attempt for: %s", request.email)
     user = await service.authenticate_user(request.email, request.password)
     tokens = service.generate_tokens_for_user(user)
+    await _safe_record_login(
+        service,
+        http_request,
+        user.id,
+        "local",
+        device_name=request.device_name,
+        device_platform=request.device_platform,
+        os_version=request.os_version,
+        app_version=request.app_version,
+    )
     return SuccessResponse(data=tokens, request_id=meta["request_id"])
 
 
@@ -115,6 +131,7 @@ async def refresh_token(
 @router.post("/sso", response_model=SuccessResponse[SSOTokenResponse])
 async def sso_login(
     request: SSOLoginRequest,
+    http_request: Request,
     service: AuthService = Depends(get_auth_service),
     meta: Dict[str, Any] = Depends(get_request_metadata),
 ):
@@ -129,6 +146,16 @@ async def sso_login(
     )
 
     tokens = service.generate_tokens_for_user(user)
+    await _safe_record_login(
+        service,
+        http_request,
+        user.id,
+        request.provider,
+        device_name=request.device_name,
+        device_platform=request.device_platform,
+        os_version=request.os_version,
+        app_version=request.app_version,
+    )
 
     sso_response = SSOTokenResponse(
         access_token=tokens.access_token,
@@ -172,3 +199,28 @@ async def reset_password(
     logger.info("Password reset for: %s", request.email)
     tokens = await service.reset_password(request.email, request.code, request.new_password)
     return SuccessResponse(data=tokens, request_id=meta["request_id"])
+
+
+async def _safe_record_login(
+    service: AuthService,
+    http_request: Request,
+    user_id: str,
+    auth_method: str,
+    *,
+    device_name: Optional[str] = None,
+    device_platform: Optional[str] = None,
+    os_version: Optional[str] = None,
+    app_version: Optional[str] = None,
+) -> None:
+    try:
+        await LoginAuditService(service.user_repo.session).record_from_request(
+            http_request=http_request,
+            user_id=user_id,
+            auth_method=auth_method,
+            device_name=device_name,
+            device_platform=device_platform,
+            os_version=os_version,
+            app_version=app_version,
+        )
+    except Exception as exc:
+        logger.warning("Login audit skipped: %s", exc)

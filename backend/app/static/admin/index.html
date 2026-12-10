@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRAKIRA Admin Console</title>
+  <link rel="stylesheet" href="/admin/styles.css" />
+  <script src="/admin/app.js" defer></script>
+</head>
+<body>
+  <!-- Login Gate -->
+  <main id="login-view" class="login-wrapper">
+    <section class="login-card">
+      <div class="brand-badge">PRAKIRA</div>
+      <h1>Panel Admin PRAKIRA</h1>
+      <p class="muted">Masuk menggunakan akun khusus Administrator untuk memantau pengguna, aktivitas login, perangkat, laporan warga, dan konfigurasi sistem.</p>
+      <form id="login-form" class="stack-md">
+        <label class="field">
+          <span>Email Admin</span>
+          <input id="login-email" type="email" autocomplete="username" placeholder="admin@prakira.my.id" required />
+        </label>
+        <label class="field">
+          <span>Kata Sandi</span>
+          <input id="login-password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi admin" required />
+        </label>
+        <div id="login-error" class="alert-error hidden"></div>
+        <button id="login-submit" type="submit" class="btn-primary">Masuk ke Dashboard</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Main Dashboard -->
+  <div id="dashboard-view" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-pill">PRAKIRA ADMIN</span>
+        <span id="admin-email-badge" class="muted-small"></span>
+      </div>
+      <div class="topbar-right">
+        <button id="refresh-btn" type="button" class="btn-secondary">Muat Ulang</button>
+        <button id="logout-btn" type="button" class="btn-danger-outline">Keluar</button>
+      </div>
+    </header>
+
+    <nav class="tabs-bar" aria-label="Menu Admin">
+      <button type="button" class="tab-btn active" data-tab="users">Pengguna</button>
+      <button type="button" class="tab-btn" data-tab="login-activity">Login &amp; Perangkat</button>
+      <button type="button" class="tab-btn" data-tab="reports">Laporan Warga</button>
+      <button type="button" class="tab-btn" data-tab="flags">Feature Flags</button>
+      <button type="button" class="tab-btn" data-tab="outdoor">Akurasi Outdoor</button>
+    </nav>
+
+    <main class="content">
+      <div id="global-toast" class="toast hidden"></div>
+
+      <!-- TAB 1: PENGGUNA -->
+      <section id="tab-users" class="tab-panel">
+        <div class="stats-grid" id="users-stats"></div>
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Daftar Pengguna Terdaftar</h2>
+            <div class="toolbar-controls">
+              <input id="users-search" type="search" placeholder="Cari email / nama..." />
+              <select id="users-provider">
+                <option value="">Semua Metode</option>
+                <option value="google">Google</option>
+                <option value="local">Email</option>
+              </select>
+              <button id="users-filter-btn" type="button" class="btn-primary-sm">Cari</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pengguna</th>
+                  <th>Metode</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Login Terakhir &amp; Perangkat</th>
+                  <th>Terdaftar</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+          <div id="users-pagination" class="pagination-bar"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LOGIN & PERANGKAT -->
+      <section id="tab-login-activity" class="tab-panel hidden">
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Riwayat Login Terakhir &amp; Perangkat</h2>
+            <div class="toolbar-controls">
+              <input id="activity-search" type="search" placeholder="Cari email, perangkat, IP..." />
+              <select id="activity-platform">
+                <option value="">Semua Platform</option>
+                <option value="android">Android</option>
+                <option value="ios">iOS</option>
+                <option value="web">Web</option>
+                <option value="mobile">Mobile</option>
+              </select>
+              <select id="activity-method">
+                <option value="">Semua Metode</option>
+                <option value="google">Google</option>
+                <option value="local">Email</option>
+              </select>
+              <button id="activity-filter-btn" type="button" class="btn-primary-sm">Filter</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Waktu Login (WIB)</th>
+                  <th>Pengguna</th>
+                  <th>Metode</th>
+                  <th>Platform</th>
+                  <th>Perangkat / User-Agent</th>
+                  <th>Versi OS / App</th>
+                  <th>IP</th>
+                </tr>
+              </thead>
+              <tbody id="activity-events-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Perangkat Push / Notifikasi Terdaftar (<span id="active-devices-count">0</span> Aktif)</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pengguna</th>
+                  <th>Platform</th>
+                  <th>ID Perangkat</th>
+                  <th>Status</th>
+                  <th>Terakhir Aktif (WIB)</th>
+                </tr>
+              </thead>
+              <tbody id="activity-devices-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: LAPORAN WARGA -->
+      <section id="tab-reports" class="tab-panel hidden">
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Moderasi Laporan Air Warga</h2>
+            <div class="toolbar-controls">
+              <label class="checkbox-inline">
+                <input id="reports-flagged-only" type="checkbox" />
+                <span>Hanya yang Ditandai</span>
+              </label>
+              <select id="reports-status-filter">
+                <option value="">Semua Status</option>
+                <option value="pending">Pending</option>
+                <option value="corroborated">Terkonfirmasi</option>
+                <option value="rejected">Ditolak</option>
+                <option value="expired">Kedaluwarsa</option>
+              </select>
+              <button id="reports-filter-btn" type="button" class="btn-primary-sm">Terapkan</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Area / Koordinat</th>
+                  <th>Tinggi Air</th>
+                  <th>Status</th>
+                  <th>Trust / Flag</th>
+                  <th>Foto</th>
+                  <th>Moderasi</th>
+                </tr>
+              </thead>
+              <tbody id="reports-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: FEATURE FLAGS -->
+      <section id="tab-flags" class="tab-panel hidden">
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Pengaturan Fitur (Feature Flags Global)</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kunci Fitur</th>
+                  <th>Keterangan</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="flags-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: AKURASI OUTDOOR -->
+      <section id="tab-outdoor" class="tab-panel hidden">
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Evaluasi Akurasi Jendela Hujan (POD / FAR / CSI)</h2>
+            <div class="toolbar-controls">
+              <select id="outdoor-days">
+                <option value="7">7 Hari Terakhir</option>
+                <option value="14" selected>14 Hari Terakhir</option>
+                <option value="30">30 Hari Terakhir</option>
+              </select>
+              <button id="outdoor-refresh-btn" type="button" class="btn-primary-sm">Perbarui</button>
+            </div>
+          </div>
+          <div id="outdoor-summary-grid" class="stats-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Photo Modal -->
+  <div id="photo-modal" class="modal hidden">
+    <div class="modal-backdrop" id="photo-modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Foto Laporan Warga (Tanpa EXIF)</h3>
+        <button id="photo-modal-close" type="button" class="btn-secondary">Tutup</button>
+      </div>
+      <img id="photo-modal-img" alt="Foto laporan air" />
+    </div>
+  </div>
+</body>
+</html>

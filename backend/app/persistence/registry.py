@@ -35,4 +35,5 @@ def register_models() -> None:
     )
     from app.persistence.models.outdoor_reminder import OutdoorReminderModel
     from app.persistence.models.rain_forecast_eval import RainForecastEvalModel
+    from app.persistence.models.user_login_event import UserLoginEventModel
 
