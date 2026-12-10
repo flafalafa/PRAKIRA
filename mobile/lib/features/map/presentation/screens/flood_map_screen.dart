@@ -12,6 +12,10 @@ import '../controllers/flood_map_controller.dart';
 import '../widgets/area_preview_card.dart';
 import '../widgets/river_detail_sheet.dart';
 import '../widgets/river_map_legend_sheet.dart';
+import '../../../reports/data/models/citizen_report_models.dart';
+import '../../../reports/presentation/widgets/report_detail_sheet.dart';
+import '../../../reports/presentation/widgets/report_water_sheet.dart';
+import '../../../outdoor/presentation/widgets/radar_overlay_attribution_pill.dart';
 
 enum RiverFilterMode { all, physicalStation, aiEngineOnly }
 
@@ -36,6 +40,7 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
   List<AreaModel> _filteredSuggestions = [];
   bool _showSuggestions = false;
   bool _showLegendMiniCard = true;
+  bool _showRadarOverlay = true;
   RiverFilterMode _selectedRiverFilter = RiverFilterMode.all;
   RiverPath? _selectedRiver;
 
@@ -46,10 +51,37 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
       dashboardController: ServiceLocator.instance.dashboardController,
     );
     _controller.addListener(_onStateChange);
+    ServiceLocator.instance.featureFlagService.addListener(_onStateChange);
+    ServiceLocator.instance.reportController.addListener(_onStateChange);
+    ServiceLocator.instance.outdoorController.addListener(_onStateChange);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _controller.initialize();
+      _loadCitizenReportsIfEnabled();
+      _loadRadarOverlayIfEnabled();
     });
+  }
+
+  void _loadRadarOverlayIfEnabled() {
+    if (ServiceLocator.instance.featureFlagService
+            .isEnabled('outdoor_enabled') &&
+        ServiceLocator.instance.outdoorController.rainWindow == null) {
+      ServiceLocator.instance.outdoorController.loadRainWindow(
+        lat: _getUserReferenceLat(),
+        lng: _getUserReferenceLng(),
+      );
+    }
+  }
+
+  void _loadCitizenReportsIfEnabled() {
+    if (ServiceLocator.instance.featureFlagService
+        .isEnabled('citizen_reports_enabled')) {
+      ServiceLocator.instance.reportController.loadNearby(
+        lat: _getUserReferenceLat(),
+        lng: _getUserReferenceLng(),
+        radiusM: 5000,
+      );
+    }
   }
 
   void _onStateChange() {
@@ -60,6 +92,9 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
   void dispose() {
     _searchController.dispose();
     _searchFocusNode.dispose();
+    ServiceLocator.instance.featureFlagService.removeListener(_onStateChange);
+    ServiceLocator.instance.reportController.removeListener(_onStateChange);
+    ServiceLocator.instance.outdoorController.removeListener(_onStateChange);
     _controller.removeListener(_onStateChange);
     _controller.dispose();
     _mapController.dispose();
@@ -270,6 +305,13 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
 
     final areas = _controller.mappableAreas;
     final safeBottom = MediaQuery.of(context).padding.bottom;
+    final outdoorEnabled = ServiceLocator.instance.featureFlagService
+        .isEnabled('outdoor_enabled');
+    final radarSource =
+        ServiceLocator.instance.outdoorController.rainWindow?.source;
+    final radarTileTemplate = radarSource?.latestTileUrlTemplate;
+    final showRadarLayer =
+        outdoorEnabled && _showRadarOverlay && radarTileTemplate != null;
 
     return Stack(
       children: [
@@ -304,6 +346,17 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
               userAgentPackageName: 'id.prakira.mobile',
             ),
 
+            // 1.05 RainViewer Radar Overlay (Feature Flagged, maxNativeZoom 7)
+            if (showRadarLayer)
+              Opacity(
+                opacity: 0.55,
+                child: TileLayer(
+                  urlTemplate: radarTileTemplate,
+                  maxNativeZoom: radarSource?.maxZoom ?? 7,
+                  userAgentPackageName: 'id.prakira.mobile',
+                ),
+              ),
+
             // 1.1 Glowing Outer River Polylines
             PolylineLayer(
               polylines: rivers.map((r) {
@@ -328,11 +381,15 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
               }).toList(),
             ),
 
-            // 1.3 Markers: Rivers (AI & Station Flagged) + Water Gate Stations
+            // 1.3 Markers: Rivers (AI & Station Flagged) + Water Gate Stations + Citizen Reports
             MarkerLayer(
               markers: [
                 ...rivers.map((r) => _buildRiverPillMarker(r)),
                 ...areas.map((area) => _buildPillStationMarker(area)),
+                if (ServiceLocator.instance.featureFlagService
+                    .isEnabled('citizen_reports_enabled'))
+                  ...ServiceLocator.instance.reportController.nearbyReports
+                      .map((rep) => _buildCitizenReportMarker(rep)),
               ],
             ),
           ],
@@ -452,6 +509,20 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
                         });
                       },
                     ),
+                    if (outdoorEnabled) ...[
+                      const SizedBox(width: 8),
+                      _buildFilterChip(
+                        label: 'Radar Hujan',
+                        isSelected: _showRadarOverlay,
+                        icon: Icons.radar_rounded,
+                        activeColor: const Color(0xFF0284C7),
+                        onTap: () {
+                          setState(() {
+                            _showRadarOverlay = !_showRadarOverlay;
+                          });
+                        },
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -683,7 +754,104 @@ class _FloodMapScreenState extends State<FloodMapScreen> {
               },
             ),
           ),
+
+        // 6. Citizen Report Quick Action Button (Feature Flagged)
+        if (_controller.selectedArea == null &&
+            ServiceLocator.instance.featureFlagService
+                .isEnabled('citizen_reports_enabled'))
+          Positioned(
+            right: 14,
+            bottom: safeBottom + 18,
+            child: FloatingActionButton.extended(
+              heroTag: 'map_report_water_fab',
+              backgroundColor: const Color(0xFF2563EB),
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.water_drop_rounded, size: 20),
+              label: const Text(
+                'Laporkan Air',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              onPressed: () async {
+                final lat = _getUserReferenceLat();
+                final lng = _getUserReferenceLng();
+                final res = await ReportWaterSheet.show(
+                  context,
+                  latitude: lat,
+                  longitude: lng,
+                  locationSource: 'manual',
+                  locationLabel: ServiceLocator
+                          .instance.areaController.activeArea?.areaName ??
+                      'Lokasi Peta Saat Ini',
+                );
+                if (res != null) {
+                  _loadCitizenReportsIfEnabled();
+                }
+              },
+            ),
+          ),
+        // 7. Radar Attribution Pill (Feature Flagged, shown when radar overlay active)
+        if (showRadarLayer)
+          Positioned(
+            left: 14,
+            bottom: safeBottom + 72,
+            child: RadarOverlayAttributionPill(
+              attribution: radarSource?.attribution ?? 'Weather data by RainViewer',
+            ),
+          ),
       ],
+    );
+  }
+
+  Marker _buildCitizenReportMarker(CitizenReportItem report) {
+    final isCorroborated = report.status == 'corroborated';
+    final badgeColor = report.levelCode >= 3
+        ? const Color(0xFFDC2626)
+        : (report.levelCode == 2
+            ? const Color(0xFFD97706)
+            : const Color(0xFF2563EB));
+
+    return Marker(
+      point: LatLng(report.lat, report.lng),
+      width: 68,
+      height: 36,
+      child: GestureDetector(
+        onTap: () => ReportDetailSheet.show(context, report: report),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: badgeColor, width: 1.8),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x220F172A),
+                blurRadius: 6,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                isCorroborated ? Icons.verified_rounded : Icons.water_drop,
+                size: 13,
+                color: badgeColor,
+              ),
+              const SizedBox(width: 3),
+              Text(
+                'L${report.levelCode}',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: badgeColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

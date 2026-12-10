@@ -35,6 +35,15 @@ class PredictionStatus(str, Enum):
     EXPIRED = "EXPIRED"
     CANCELLED = "CANCELLED"
 
+
+def risk_level_to_tier(risk_level: RiskLevel) -> str:
+    """Map engine RiskLevel to canonical warning tier (RENDAH / WASPADA / BAHAYA)."""
+    if risk_level in (RiskLevel.HIGH, RiskLevel.VERY_HIGH, RiskLevel.EXTREME):
+        return "BAHAYA"
+    if risk_level == RiskLevel.MEDIUM:
+        return "WASPADA"
+    return "RENDAH"
+
 class RiskClassificationPolicy(BaseModel):
     """
     Configurable policy for Risk Level classification based on Risk Score (0-100).
@@ -93,6 +102,8 @@ class FloodPrediction(BaseModel):
     
     recommended_action: str
     risk_level: RiskLevel = RiskLevel.VERY_LOW
+    engine_tier: Optional[str] = None
+    effective_tier: Optional[str] = None
     status: PredictionStatus = PredictionStatus.DRAFT
     
     created_at: TimestampUTC = Field(default_factory=lambda: TimestampUTC(value=datetime.now(timezone.utc)))

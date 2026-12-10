@@ -16,6 +16,8 @@ import '../widgets/monitored_areas_carousel.dart';
 import '../widgets/station_detail_sheet.dart';
 import '../widgets/dashboard_quick_actions.dart';
 import '../../../areas/presentation/widgets/home_location_onboarding_dialog.dart';
+import '../../../reports/presentation/widgets/area_report_summary_card.dart';
+import '../../../reports/presentation/widgets/report_water_sheet.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({
@@ -198,6 +200,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
 
     widget.onAreaSelected?.call(area);
+    ServiceLocator.instance.featureFlagService.refreshFlags(areaId: area.areaId);
 
     try {
       final liveData = await ServiceLocator.instance.predictionRepository
@@ -322,7 +325,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final bool locReady = _isGpsActive;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
@@ -553,7 +556,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               if (_isLoadingConditions)
                 const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.0, vertical: 4.0),
+                  padding: EdgeInsets.symmetric(horizontal: 20.0, vertical: 4.0),
                   child: LinearProgressIndicator(
                     minHeight: 2.5,
                     backgroundColor: Colors.transparent,
@@ -564,10 +567,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // 1.2 Notification & Current Location Confirmation Status Strip
               _buildConsentStatusStrip(),
 
+              // 1.3 Citizen Water Report Quick Action (Feature Flagged)
+              _buildCitizenReportBanner(activeArea),
+
               // 1.5 Quick Actions Row (Kualitas Udara, Info Gempa, Badai & Petir)
               const DashboardQuickActions(),
-
-              const SizedBox(height: 6),
 
               // 2. Weather Card (Exact Mockup Match)
               if (_liveConditions != null)
@@ -623,6 +627,149 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
         );
+    }
+  }
+
+  Widget _buildCitizenReportBanner(AreaModel activeArea) {
+    final flagService = ServiceLocator.instance.featureFlagService;
+    return ListenableBuilder(
+      listenable: flagService,
+      builder: (context, _) {
+        if (!flagService.isEnabled('citizen_reports_enabled')) {
+          return const SizedBox.shrink();
+        }
+
+        final overlay = _liveConditions?.floodLikelihood.citizenReportOverlay;
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20.0, 6.0, 20.0, 6.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (overlay != null && overlay.corroboratedCount > 0) ...[
+                AreaReportSummaryCard(
+                  corroboratedCount: overlay.corroboratedCount,
+                  maxLevelCode: overlay.maxLevelCode,
+                  maxLevelLabel: overlay.maxLevelLabel,
+                  tierAdjusted: overlay.tierAdjusted,
+                  note: overlay.note,
+                ),
+                const SizedBox(height: 8),
+              ],
+              Material(
+                color: const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => _openQuickReportSheet(activeArea),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2563EB),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.water_drop_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Laporkan Air Sekarang',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1E3A8A),
+                                ),
+                              ),
+                              SizedBox(height: 1),
+                              Text(
+                                'Bantu warga sekitar pantau tinggi genangan (<20 dtk)',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFF3B82F6),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: Color(0xFF2563EB),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _openQuickReportSheet(AreaModel activeArea) async {
+    final lastLoc = LocationService.instance.lastKnownLocation;
+    final useGps = _isGpsActive && lastLoc != null;
+    final lat = useGps
+        ? lastLoc.latitude
+        : (activeArea.location?.latitude ??
+            _liveConditions?.latitude ??
+            -6.2088);
+    final lng = useGps
+        ? lastLoc.longitude
+        : (activeArea.location?.longitude ??
+            _liveConditions?.longitude ??
+            106.8456);
+    final label = useGps
+        ? (_realLocationName ?? lastLoc.locationName)
+        : activeArea.areaName;
+
+    final result = await ReportWaterSheet.show(
+      context,
+      latitude: lat,
+      longitude: lng,
+      locationSource: useGps ? 'gps' : 'manual',
+      locationLabel: label,
+    );
+
+    if (mounted) {
+      if (result != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Laporan "${result.levelLabel}" terkirim. '
+              '${result.nearbyReportsLast2h} laporan tercatat di sekitar dalam 2 jam terakhir.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } else if (ServiceLocator.instance.reportController.lastSubmitQueued) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Laporan disimpan di antrean offline dan akan dikirim otomatis saat online.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 }

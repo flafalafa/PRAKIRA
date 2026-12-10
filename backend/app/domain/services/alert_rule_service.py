@@ -8,7 +8,11 @@ Responsibilities:
 """
 from typing import Optional
 
-from app.domain.entities.flood_prediction import FloodPrediction, RiskLevel
+from app.domain.entities.flood_prediction import (
+    FloodPrediction,
+    RiskLevel,
+    risk_level_to_tier,
+)
 from app.domain.entities.alert import Alert, AlertLevel
 from app.core.logger import get_logger
 
@@ -47,6 +51,16 @@ class AlertRuleService:
         Returns:
             An Alert instance if alert conditions are met, otherwise None.
         """
+        # Hard rule (R-13): Siren and emergency push alerts ONLY read engine_tier
+        # (never effective_tier, which may reflect corroborated citizen reports).
+        engine_tier = prediction.engine_tier or risk_level_to_tier(prediction.risk_level)
+        if engine_tier == "RENDAH":
+            logger.info(
+                f"No alert required for prediction {prediction.id} "
+                f"(engine_tier={engine_tier}, area={prediction.area_id})"
+            )
+            return None
+
         alert_level = _RISK_TO_ALERT_LEVEL.get(prediction.risk_level)
 
         if alert_level is None:
@@ -64,6 +78,7 @@ class AlertRuleService:
             "primary_risk_factors": [
                 f"Risk score: {prediction.risk_score.value:.1f}",
                 f"Risk level: {prediction.risk_level.value}",
+                f"Engine tier: {engine_tier}",
             ],
             "supporting_observations": [],
             "triggered_rules": [f"MVP_RULE:{alert_level.value}"],

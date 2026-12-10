@@ -95,6 +95,15 @@ class MainActivity : FlutterActivity() {
             val notificationManager: NotificationManager =
                 getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.createNotificationChannel(channel)
+
+            val outdoorChannel = NotificationChannel(
+                "outdoor_rain",
+                "Pengingat Hujan Outdoor",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Pengingat satu kali sebelum aktivitas luar ruang Anda"
+            }
+            notificationManager.createNotificationChannel(outdoorChannel)
         }
     }
 

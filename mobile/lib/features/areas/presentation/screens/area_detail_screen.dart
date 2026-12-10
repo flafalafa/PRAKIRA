@@ -14,6 +14,7 @@ import '../../../dashboard/presentation/widgets/dashboard_conditions_card.dart';
 import '../../../dashboard/presentation/widgets/dashboard_explanation_card.dart';
 import '../../../notifications/presentation/screens/notification_history_screen.dart';
 import '../../../alerts/presentation/screens/alert_detail_screen.dart';
+import '../../../reports/presentation/widgets/area_report_summary_card.dart';
 
 class AreaDetailScreen extends StatefulWidget {
   final AreaModel area;
@@ -34,6 +35,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     _controller = ServiceLocator.instance.areaDetailController;
     _controller.addListener(_onStateChanged);
     _controller.loadDetails(widget.area.areaId);
+    if (ServiceLocator.instance.featureFlagService
+        .isEnabled('citizen_reports_enabled')) {
+      ServiceLocator.instance.reportController
+          .loadAreaSummary(widget.area.areaId);
+    }
   }
 
   @override
@@ -152,6 +158,24 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
         ],
         DashboardRiskCard(prediction: prediction),
         const SizedBox(height: 16),
+        ListenableBuilder(
+          listenable: ServiceLocator.instance.reportController,
+          builder: (context, _) {
+            final flags = ServiceLocator.instance.featureFlagService;
+            final summary =
+                ServiceLocator.instance.reportController.areaSummary;
+            if (!flags.isEnabled('citizen_reports_enabled') ||
+                summary == null ||
+                summary.areaId != widget.area.areaId ||
+                summary.corroboratedCount <= 0) {
+              return const SizedBox.shrink();
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16.0),
+              child: AreaReportSummaryCard.fromSummary(summary),
+            );
+          },
+        ),
         DashboardConditionsCard(prediction: prediction),
         if (prediction.explanation != null) ...[
           const SizedBox(height: 16),

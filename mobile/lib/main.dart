@@ -98,10 +98,9 @@ void main() async {
   }
 
   // Load environment configuration
-  const String env = String.fromEnvironment(
-    'ENV',
-    defaultValue: 'development',
-  );
+  const String envArg = String.fromEnvironment('ENV', defaultValue: '');
+  final String env =
+      envArg.isNotEmpty ? envArg : (kReleaseMode ? 'production' : 'development');
 
   const String customApiUrl = String.fromEnvironment(
     'API_BASE_URL',

@@ -25,4 +25,14 @@ def register_models() -> None:
     from app.persistence.models.user import UserModel
     from app.persistence.models.alert import AlertModel
     from app.persistence.models.device_token import DeviceTokenModel
+    from app.persistence.models.feature_flag import FeatureFlagModel, FeatureFlagAuditModel
+    from app.persistence.models.flood_report import (
+        FloodReportModel,
+        ReportPhotoModel,
+        ReportConfirmationModel,
+        ReportFlagModel,
+        ReporterTrustModel,
+    )
+    from app.persistence.models.outdoor_reminder import OutdoorReminderModel
+    from app.persistence.models.rain_forecast_eval import RainForecastEvalModel
 

@@ -7,6 +7,9 @@ import '../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../features/auth/presentation/screens/reset_password_screen.dart';
 import '../features/main/presentation/screens/main_navigation_screen.dart';
 import '../features/areas/presentation/screens/area_selection_screen.dart';
+import '../features/outdoor/presentation/pages/outdoor_hub_page.dart';
+import '../features/outdoor/presentation/pages/rain_window_picker_page.dart';
+import '../features/outdoor/presentation/pages/rain_window_result_page.dart';
 
 class AppRouter {
   static const String splashRoute = '/';
@@ -24,6 +27,10 @@ class AppRouter {
   static const String alertsRoute = '/alerts';
   static const String notificationsRoute = '/notifications';
   static const String settingsRoute = '/settings';
+  static const String outdoorHubRoute = '/outdoor';
+  static const String outdoorRainWindowRoute = '/outdoor/rain-window';
+  static const String outdoorRainWindowResultRoute =
+      '/outdoor/rain-window/result';
 
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -62,6 +69,20 @@ class AppRouter {
       case settingsRoute:
         return MaterialPageRoute(
             builder: (_) => const PlaceholderScreen(title: 'Settings'));
+      case outdoorHubRoute:
+        return MaterialPageRoute(builder: (_) => const OutdoorHubPage());
+      case outdoorRainWindowRoute:
+        return MaterialPageRoute(
+          builder: (_) => const RainWindowPickerPage(),
+        );
+      case outdoorRainWindowResultRoute:
+        final args = settings.arguments as RainWindowResultArgs?;
+        if (args == null) {
+          return MaterialPageRoute(builder: (_) => const OutdoorHubPage());
+        }
+        return MaterialPageRoute(
+          builder: (_) => RainWindowResultPage(args: args),
+        );
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(

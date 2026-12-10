@@ -40,4 +40,6 @@ class FloodPredictionModel(BaseEntity, TimestampMixin):
     # Outcomes
     recommended_action = Column(String(500), nullable=False)
     risk_level = Column(SAEnum(RiskLevel, name="risklevel"), nullable=False, default=RiskLevel.VERY_LOW)
+    engine_tier = Column(String(16), nullable=True)
+    effective_tier = Column(String(16), nullable=True)
     status = Column(SAEnum(PredictionStatus, name="predictionstatus"), nullable=False, default=PredictionStatus.DRAFT)

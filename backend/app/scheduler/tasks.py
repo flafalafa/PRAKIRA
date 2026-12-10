@@ -17,6 +17,86 @@ logger = get_logger(__name__)
 POLL_INTERVAL = 15
 LEASE_DURATION = 60
 SCHEDULER_ID = "prediction_scheduler"
+REPORT_STATUS_JOB_INTERVAL_SECONDS = 120
+OUTDOOR_REMINDER_JOB_INTERVAL_SECONDS = 60
+OUTDOOR_INGEST_JOB_INTERVAL_SECONDS = 300
+OUTDOOR_EVAL_JOB_INTERVAL_SECONDS = 600
+DAILY_CALIBRATION_JOB_INTERVAL_SECONDS = 86400
+
+
+async def run_report_status_job() -> dict | None:
+    """Run citizen report corroboration & expiration if feature flag is enabled."""
+    from app.api.v1.services.feature_flag_service import FeatureFlagService
+    from app.api.v1.services.report_trust_service import ReportTrustService
+
+    async with session_lifecycle() as session:
+        flag_service = FeatureFlagService(session)
+        if not await flag_service.is_enabled("citizen_reports_enabled"):
+            return None
+        trust_service = ReportTrustService(session)
+        return await trust_service.run_status_cycle()
+
+
+async def run_daily_calibration_job() -> dict | None:
+    """Run read-only daily calibration metrics and 90-day photo retention if enabled."""
+    from app.api.v1.services.feature_flag_service import FeatureFlagService
+    from app.api.v1.services.report_calibration_service import ReportCalibrationService
+    from app.api.v1.services.report_trust_service import ReportTrustService
+
+    async with session_lifecycle() as session:
+        flag_service = FeatureFlagService(session)
+        if not await flag_service.is_enabled("citizen_reports_enabled"):
+            return None
+        calibration_service = ReportCalibrationService(session)
+        metrics = await calibration_service.run_daily_calibration()
+        deleted_photos = await ReportTrustService(session).cleanup_expired_photos()
+        metrics["deleted_expired_photos"] = deleted_photos
+        return metrics
+
+
+async def run_outdoor_ingest_job() -> dict | None:
+    """Ingest zoom-7 Jabodetabek radar tiles and refresh BMKG CAP cache every 5 min."""
+    from app.api.v1.services.feature_flag_service import FeatureFlagService
+    from app.collectors.providers.outdoor.bmkg_nowcast_client import BMKGNowcastClient
+    from app.collectors.providers.outdoor.frame_store import RadarFrameStore
+
+    async with session_lifecycle() as session:
+        if not await FeatureFlagService(session).is_enabled("outdoor_enabled"):
+            return None
+
+    radar_stats = await RadarFrameStore.ingest_latest()
+    try:
+        alerts = await BMKGNowcastClient().fetch_active_alerts(jabodetabek_only=True)
+        radar_stats["bmkg_active_alerts"] = len(alerts)
+    except Exception as exc:
+        logger.warning(f"BMKG CAP background refresh failed: {exc}")
+    return radar_stats
+
+
+async def run_outdoor_reminder_job() -> dict | None:
+    """Dispatch due outdoor reminders (non-emergency push) if feature flag is enabled."""
+    from app.api.v1.services.feature_flag_service import FeatureFlagService
+    from app.api.v1.services.outdoor_service import OutdoorService
+
+    async with session_lifecycle() as session:
+        flag_service = FeatureFlagService(session)
+        if not (
+            await flag_service.is_enabled("outdoor_enabled")
+            and await flag_service.is_enabled("outdoor_reminders")
+        ):
+            return None
+        return await OutdoorService(session).dispatch_due_reminders()
+
+
+async def run_rain_eval_job() -> dict | None:
+    """Evaluate 25 Jabodetabek reference points for Rain Window accuracy every 10 min."""
+    from app.api.v1.services.feature_flag_service import FeatureFlagService
+    from app.api.v1.services.rain_eval_service import RainEvalService
+
+    async with session_lifecycle() as session:
+        if not await FeatureFlagService(session).is_enabled("outdoor_enabled"):
+            return None
+        return await RainEvalService(session).run_eval_cycle()
 
 class SchedulerLeaderElection:
     def __init__(self, worker_id: str):
@@ -126,6 +206,11 @@ async def run_prediction_scheduler() -> None:
     
     logger.info(f"Worker {worker_id} started prediction scheduler polling. Interval: {interval}s")
     election = SchedulerLeaderElection(worker_id)
+    last_report_job_run = datetime.min.replace(tzinfo=timezone.utc)
+    last_outdoor_ingest_run = datetime.min.replace(tzinfo=timezone.utc)
+    last_outdoor_eval_run = datetime.min.replace(tzinfo=timezone.utc)
+    last_outdoor_job_run = datetime.min.replace(tzinfo=timezone.utc)
+    last_calibration_job_run = datetime.min.replace(tzinfo=timezone.utc)
     
     try:
         while True:
@@ -141,6 +226,57 @@ async def run_prediction_scheduler() -> None:
                 # We are the LEADER
                 last_run = await election.get_last_run()
                 now = await election.get_db_time()
+
+                # Run citizen report corroboration & expiration job every 2 minutes
+                if (now - last_report_job_run).total_seconds() >= REPORT_STATUS_JOB_INTERVAL_SECONDS:
+                    try:
+                        await run_report_status_job()
+                        last_report_job_run = now
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as e:
+                        logger.error(f"Report status job failed: {str(e)}", exc_info=True)
+
+                # Run outdoor radar + BMKG CAP ingest every 5 minutes
+                if (now - last_outdoor_ingest_run).total_seconds() >= OUTDOOR_INGEST_JOB_INTERVAL_SECONDS:
+                    try:
+                        await run_outdoor_ingest_job()
+                        last_outdoor_ingest_run = now
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as e:
+                        logger.error(f"Outdoor ingest job failed: {str(e)}", exc_info=True)
+
+                # Run anonymous 25-point rain evaluation job every 10 minutes
+                if (now - last_outdoor_eval_run).total_seconds() >= OUTDOOR_EVAL_JOB_INTERVAL_SECONDS:
+                    try:
+                        await run_rain_eval_job()
+                        last_outdoor_eval_run = now
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as e:
+                        logger.error(f"Rain eval job failed: {str(e)}", exc_info=True)
+
+                # Run outdoor activity reminder dispatcher every 60 seconds
+                if (now - last_outdoor_job_run).total_seconds() >= OUTDOOR_REMINDER_JOB_INTERVAL_SECONDS:
+                    try:
+                        await run_outdoor_reminder_job()
+                        last_outdoor_job_run = now
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as e:
+                        logger.error(f"Outdoor reminder job failed: {str(e)}", exc_info=True)
+
+                # Run daily prediction vs corroborated report calibration log every 24 hours
+                if (now - last_calibration_job_run).total_seconds() >= DAILY_CALIBRATION_JOB_INTERVAL_SECONDS:
+                    try:
+                        await run_daily_calibration_job()
+                        last_calibration_job_run = now
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as e:
+                        logger.error(f"Daily calibration job failed: {str(e)}", exc_info=True)
+
                 time_since_run = (now - last_run).total_seconds()
                 
                 if time_since_run >= interval:

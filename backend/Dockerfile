@@ -20,8 +20,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application code
 COPY . /app/
 
-# Set ownership
-RUN chown -R appuser:appgroup /app
+# Set ownership (including persistent citizen report photo storage root)
+RUN mkdir -p /data/report_photos && chown -R appuser:appgroup /app /data/report_photos
 
 # Switch to non-root user
 USER appuser

@@ -1,16 +1,32 @@
 import 'package:flutter/material.dart';
+import '../../../../app/router.dart';
+import '../../../../core/di/service_locator.dart';
+import '../../../../core/services/feature_flag_service.dart';
 
 class DashboardQuickActions extends StatelessWidget {
   final VoidCallback? onAirQualityTap;
   final VoidCallback? onEarthquakeTap;
   final VoidCallback? onStormTap;
+  final VoidCallback? onOutdoorTap;
+  final FeatureFlagService? featureFlagService;
 
   const DashboardQuickActions({
     super.key,
     this.onAirQualityTap,
     this.onEarthquakeTap,
     this.onStormTap,
+    this.onOutdoorTap,
+    this.featureFlagService,
   });
+
+  FeatureFlagService? _resolveFlagService() {
+    if (featureFlagService != null) return featureFlagService;
+    try {
+      return ServiceLocator.instance.featureFlagService;
+    } catch (_) {
+      return null;
+    }
+  }
 
   void _showAirQualitySheet(BuildContext context) {
     showModalBottomSheet(
@@ -369,6 +385,37 @@ class DashboardQuickActions extends StatelessWidget {
                 ),
               ],
             ),
+            if (_resolveFlagService() != null)
+              ListenableBuilder(
+                listenable: _resolveFlagService()!,
+                builder: (context, _) {
+                  if (!_resolveFlagService()!.isEnabled('outdoor_enabled')) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: _buildActionButton(
+                        context: context,
+                        icon: Icons.directions_run_rounded,
+                        iconColor: const Color(0xFF059669),
+                        bgColor: const Color(0xFFD1FAE5),
+                        title: 'Kegiatan Outdoor',
+                        subtitle: 'Jendela Hujan',
+                        onTap: () {
+                          if (onOutdoorTap != null) {
+                            onOutdoorTap!();
+                          } else {
+                            Navigator.pushNamed(
+                                context, AppRouter.outdoorHubRoute);
+                          }
+                        },
+                      ),
+                    ),
+                  );
+                },
+              ),
           ],
         ),
       ),

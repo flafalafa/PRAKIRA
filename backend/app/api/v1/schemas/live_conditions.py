@@ -18,9 +18,19 @@ class CurrentWeatherSchema(BaseModel):
     humidity: int
     wind_speed_kmh: float
 
+class CitizenReportOverlaySchema(BaseModel):
+    corroborated_count: int = 0
+    max_level_code: Optional[int] = None
+    max_level_label: Optional[str] = None
+    tier_adjusted: bool = False
+    note: Optional[str] = None
+
+
 class FloodLikelihoodSchema(BaseModel):
     flood_probability_percent: float
     warning_tier: str
+    engine_tier: str = "RENDAH"
+    effective_tier: str = "RENDAH"
     status_badge: str
     headline: str
     primary_station_name: str
@@ -40,6 +50,7 @@ class FloodLikelihoodSchema(BaseModel):
     transit_time_minutes: int = 60
     nearest_watergate_distance_km: float = 0.0
     rainfall_next_1h_mm: float = 0.0
+    citizen_report_overlay: Optional[CitizenReportOverlaySchema] = None
 
 class WaterLevelPointSchema(BaseModel):
     timestamp_label: str

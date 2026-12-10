@@ -57,7 +57,7 @@ class MonitoredAreasCarousel extends StatelessWidget {
       children: [
         // Section Header
         Padding(
-          padding: const EdgeInsets.fromLTRB(24.0, 20.0, 24.0, 12.0),
+          padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 12.0),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

@@ -258,7 +258,7 @@ class MockupHeroFloodCard extends StatelessWidget {
     }
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 0.0),
+      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 0.0),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24.0),

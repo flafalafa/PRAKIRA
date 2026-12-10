@@ -29,6 +29,14 @@ import '../../features/notifications/data/datasources/notification_remote_dataso
 import '../../features/notifications/data/datasources/device_registration_remote_datasource.dart';
 import '../../features/notifications/data/repositories/notification_repository.dart';
 import '../../features/notifications/presentation/controllers/notification_handler.dart';
+import '../services/feature_flag_service.dart';
+import '../../features/reports/data/datasources/report_remote_datasource.dart';
+import '../../features/reports/data/repositories/report_repository.dart';
+import '../../features/reports/data/storage/report_offline_queue.dart';
+import '../../features/reports/presentation/controllers/report_controller.dart';
+import '../../features/outdoor/data/datasources/outdoor_remote_datasource.dart';
+import '../../features/outdoor/data/repositories/outdoor_repository.dart';
+import '../../features/outdoor/presentation/controllers/outdoor_controller.dart';
 
 class ServiceLocator {
   static final ServiceLocator _instance = ServiceLocator._internal();
@@ -66,6 +74,16 @@ class ServiceLocator {
   late final NotificationRepository notificationRepository;
   late final NotificationHandler notificationHandler;
 
+  late final FeatureFlagService featureFlagService;
+  late final ReportRemoteDataSource reportRemoteDataSource;
+  late final ReportRepository reportRepository;
+  late final ReportOfflineQueue reportOfflineQueue;
+  late final ReportController reportController;
+
+  late final OutdoorRemoteDataSource outdoorRemoteDataSource;
+  late final OutdoorRepository outdoorRepository;
+  late final OutdoorController outdoorController;
+
   Future<void> init() async {
     debugPrint('🔵 DI 1: Starting ServiceLocator');
 
@@ -95,6 +113,10 @@ class ServiceLocator {
       sessionManager: sessionManager,
     );
 
+    featureFlagService = FeatureFlagService(
+      apiClient: apiClient,
+    );
+
     debugPrint('✅ DI 5: ApiClient created');
 
     // ==========================================
@@ -122,6 +144,14 @@ class ServiceLocator {
     );
     
     deviceRegistrationRemoteDataSource = DeviceRegistrationRemoteDataSourceImpl(
+      apiClient: apiClient,
+    );
+
+    reportRemoteDataSource = ReportRemoteDataSourceImpl(
+      apiClient: apiClient,
+    );
+
+    outdoorRemoteDataSource = OutdoorRemoteDataSourceImpl(
       apiClient: apiClient,
     );
 
@@ -158,6 +188,16 @@ class ServiceLocator {
     notificationRepository = NotificationRepository(
       remoteDataSource: notificationRemoteDataSource,
     );
+
+    reportRepository = ReportRepositoryImpl(
+      remoteDataSource: reportRemoteDataSource,
+    );
+
+    outdoorRepository = OutdoorRepositoryImpl(
+      remoteDataSource: outdoorRemoteDataSource,
+    );
+
+    reportOfflineQueue = ReportOfflineQueue();
 
     debugPrint('✅ DI 9: Repositories created');
 
@@ -220,6 +260,15 @@ class ServiceLocator {
 
     floodMapController = FloodMapController(
       dashboardController: dashboardController,
+    );
+
+    reportController = ReportController(
+      repository: reportRepository,
+      offlineQueue: reportOfflineQueue,
+    );
+
+    outdoorController = OutdoorController(
+      repository: outdoorRepository,
     );
 
     debugPrint(

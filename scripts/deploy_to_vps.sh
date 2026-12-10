@@ -14,6 +14,8 @@ tar -czf /tmp/prakira_backend.tar.gz \
     --exclude="__pycache__" \
     --exclude=".pytest_cache" \
     --exclude="*.pyc" \
+    --exclude="*.db" \
+    --exclude="logfile" \
     --exclude=".git" \
     backend
 
@@ -43,7 +45,7 @@ cd ~/backend
 sed -i 's|FIREBASE__CREDENTIALS_PATH=.*|FIREBASE__CREDENTIALS_PATH=/app/prakira-firebase-adminsdk.json|g' .env
 # Gunakan explicit CORS origins (backend menolak wildcard '*')
 if ! grep -q 'SECURITY__CORS_ORIGINS' .env; then
-    echo 'SECURITY__CORS_ORIGINS=["http://localhost:3000","http://localhost:8080","http://103.193.177.88:8000","https://api.prakira.id"]' >> .env
+    echo 'SECURITY__CORS_ORIGINS=["http://localhost:3000","http://localhost:8080","http://103.193.177.88:8000","https://api.prakira.my.id","https://api.prakira.id"]' >> .env
 fi
 
 # Buat .env.docker tanpa outer quotes karena docker --env-file tidak men-strip quote
@@ -78,8 +80,12 @@ sudo docker run -d \
     --name prakira_backend \
     --restart unless-stopped \
     -p 8000:8000 \
+    -v prakira_report_photos:/data/report_photos \
     --env-file .env.docker \
     prakira_backend
+
+echo "🗄️ Menjalankan migrasi Alembic ke head..."
+sudo docker exec prakira_backend alembic upgrade head
 
 echo "⏳ Menunggu backend siap..."
 sleep 5

@@ -2,7 +2,7 @@ version: "3.9"
 
 services:
   db:
-    image: postgres:16-alpine
+    image: postgis/postgis:16-3.4-alpine
     container_name: prakira_postgres
     restart: always
     environment:
@@ -30,9 +30,12 @@ services:
     environment:
       # Ensure database URI explicitly points to the db container if not set in .env
       DATABASE__URI: ${DATABASE__URI:-postgresql+asyncpg://${POSTGRES_USER:-prakira}:${POSTGRES_PASSWORD:-prakira_password}@db:5432/${POSTGRES_DB:-prakira_db}}
+    volumes:
+      - report_photos_data:/data/report_photos
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   postgres_data:
+  report_photos_data:

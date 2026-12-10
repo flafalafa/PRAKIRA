@@ -127,9 +127,38 @@ class CurrentWeatherData {
   }
 }
 
+class CitizenReportOverlayData {
+  final int corroboratedCount;
+  final int? maxLevelCode;
+  final String? maxLevelLabel;
+  final bool tierAdjusted;
+  final String? note;
+
+  const CitizenReportOverlayData({
+    this.corroboratedCount = 0,
+    this.maxLevelCode,
+    this.maxLevelLabel,
+    this.tierAdjusted = false,
+    this.note,
+  });
+
+  factory CitizenReportOverlayData.fromJson(Map<String, dynamic> json) {
+    return CitizenReportOverlayData(
+      corroboratedCount: (json['corroborated_count'] as num?)?.toInt() ?? 0,
+      maxLevelCode: (json['max_level_code'] as num?)?.toInt(),
+      maxLevelLabel: json['max_level_label'] as String?,
+      tierAdjusted: json['tier_adjusted'] as bool? ?? false,
+      note: json['note'] as String?,
+    );
+  }
+}
+
 class FloodLikelihoodData {
   final double floodProbabilityPercent;
   final String warningTier; // "RENDAH", "WASPADA", "BAHAYA"
+  final String engineTier;
+  final String effectiveTier;
+  final CitizenReportOverlayData? citizenReportOverlay;
   final String statusBadge; // e.g. "STATUS: SIAGA 3"
   final String headline; // e.g. "Waspada Banjir"
   final String primaryStationName;
@@ -153,6 +182,9 @@ class FloodLikelihoodData {
   const FloodLikelihoodData({
     required this.floodProbabilityPercent,
     required this.warningTier,
+    String? engineTier,
+    String? effectiveTier,
+    this.citizenReportOverlay,
     required this.statusBadge,
     required this.headline,
     required this.primaryStationName,
@@ -171,13 +203,21 @@ class FloodLikelihoodData {
     this.transitTimeMinutes = 60,
     this.nearestWatergateDistanceKm = 0.0,
     this.rainfallNext1hMm = 0.0,
-  });
+  })  : engineTier = engineTier ?? warningTier,
+        effectiveTier = effectiveTier ?? warningTier;
 
   factory FloodLikelihoodData.fromJson(Map<String, dynamic> json) {
+    final wTier = json['warning_tier'] as String? ?? 'RENDAH';
+    final overlayJson = json['citizen_report_overlay'] as Map<String, dynamic>?;
     return FloodLikelihoodData(
       floodProbabilityPercent:
           (json['flood_probability_percent'] as num?)?.toDouble() ?? 15.0,
-      warningTier: json['warning_tier'] as String? ?? 'RENDAH',
+      warningTier: wTier,
+      engineTier: json['engine_tier'] as String? ?? wTier,
+      effectiveTier: json['effective_tier'] as String? ?? wTier,
+      citizenReportOverlay: overlayJson != null
+          ? CitizenReportOverlayData.fromJson(overlayJson)
+          : null,
       statusBadge: json['status_badge'] as String? ?? 'STATUS: NORMAL',
       headline: json['headline'] as String? ?? 'Kondisi Aman',
       primaryStationName: json['primary_station_name'] as String? ?? 'Pintu Air',

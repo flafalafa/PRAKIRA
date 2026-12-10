@@ -101,13 +101,16 @@ async def generate_prediction(
     
     return SuccessResponse(data=response_data, request_id=meta["request_id"])
 
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.v1.schemas.live_conditions import LiveConditionsResponse
 from app.api.v1.services.live_conditions_service import LiveConditionsService
+from app.persistence.dependency import get_session_dependency
 
 @router.get("/{area_id}/live-conditions", response_model=SuccessResponse[LiveConditionsResponse])
 async def get_live_conditions(
     area_id: str,
     area_service: AreaApplicationService = Depends(get_area_service),
+    session: AsyncSession = Depends(get_session_dependency),
     meta: Dict[str, Any] = Depends(get_request_metadata)
 ):
     logger.info(f"Live conditions for {area_id} requested")
@@ -120,6 +123,7 @@ async def get_live_conditions(
         area_name=area.name,
         latitude=lat,
         longitude=lon,
+        session=session,
     )
     return SuccessResponse(data=data, request_id=meta["request_id"])
 

@@ -27,7 +27,7 @@ class AppConfig {
 
     switch (env) {
       case 'production':
-        apiBaseUrl = 'https://api.prakira.id';
+        apiBaseUrl = 'https://api.prakira.my.id';
         break;
       case 'staging':
         apiBaseUrl = 'https://staging-api.prakira.id';

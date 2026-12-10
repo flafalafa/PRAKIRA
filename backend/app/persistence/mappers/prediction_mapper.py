@@ -1,5 +1,5 @@
 """Persistence mapper for FloodPrediction."""
-from app.domain.entities.flood_prediction import FloodPrediction
+from app.domain.entities.flood_prediction import FloodPrediction, risk_level_to_tier
 from app.persistence.models.prediction import FloodPredictionModel
 from app.domain.value_objects.core import TimestampUTC, Duration
 from app.domain.value_objects.hydrology import WaterLevel
@@ -9,6 +9,8 @@ from datetime import timezone
 class PredictionPersistenceMapper:
     @staticmethod
     def to_model(domain_entity: FloodPrediction) -> FloodPredictionModel:
+        engine_tier = domain_entity.engine_tier or risk_level_to_tier(domain_entity.risk_level)
+        effective_tier = domain_entity.effective_tier or engine_tier
         return FloodPredictionModel(
             id=domain_entity.id,
             prediction_code=domain_entity.prediction_code,
@@ -30,6 +32,8 @@ class PredictionPersistenceMapper:
             weather_reference=domain_entity.weather_reference,
             recommended_action=domain_entity.recommended_action,
             risk_level=domain_entity.risk_level,
+            engine_tier=engine_tier,
+            effective_tier=effective_tier,
             status=domain_entity.status,
             created_at=domain_entity.created_at.value,
             updated_at=domain_entity.updated_at.value
@@ -68,6 +72,8 @@ class PredictionPersistenceMapper:
             weather_reference=model.weather_reference,
             recommended_action=model.recommended_action,
             risk_level=model.risk_level,
+            engine_tier=model.engine_tier or risk_level_to_tier(model.risk_level),
+            effective_tier=model.effective_tier or model.engine_tier or risk_level_to_tier(model.risk_level),
             status=model.status,
             created_at=TimestampUTC(value=ca),
             updated_at=TimestampUTC(value=ua)
